@@ -32,6 +32,7 @@ const DATA_DIR = join(ROOT, "data");
 const JSON_PATH = join(DATA_DIR, "us-bookstores.json");
 const CSV_PATH = join(DATA_DIR, "us-bookstores.csv");
 const SQL_PATH = join(DATA_DIR, "us-bookstores.sql");
+const REPORT_PATH = join(DATA_DIR, "us-bookstores-report.md");
 const MIGRATION_PATH = join(ROOT, "migrations", "0005_bookstore_directory.sql");
 const STANDALONE_DB = join(DATA_DIR, "directory.sqlite");
 
@@ -141,6 +142,11 @@ function queryRows(file, sql) {
 }
 
 function execSql(file, sql) {
+  if (!DatabaseSync && spawnSync("sqlite3", ["--version"]).status !== 0) {
+    throw new Error(
+      "No SQLite runtime found: use Node 22.5+ (node:sqlite) or install the sqlite3 CLI.",
+    );
+  }
   if (DatabaseSync) {
     const db = new DatabaseSync(file);
     try {
@@ -196,8 +202,8 @@ function seedDatabase(target) {
   if (target.kind === "wrangler") {
     const scope = remote ? "--remote" : "--local";
     // A fresh D1 has no bookstore_directory table, so apply the migration first.
-    runWrangler(["d1", "execute", "bookloop", scope, "--file=./migrations/0005_bookstore_directory.sql"]);
-    runWrangler(["d1", "execute", "bookloop", scope, "--file=./data/us-bookstores.sql"]);
+    runWrangler(["d1", "execute", "bookloop", scope, "--yes", "--file=./migrations/0005_bookstore_directory.sql"]);
+    runWrangler(["d1", "execute", "bookloop", scope, "--yes", "--file=./data/us-bookstores.sql"]);
     return;
   }
   mkdirSync(dirname(target.file), { recursive: true });
@@ -205,31 +211,9 @@ function seedDatabase(target) {
   execSql(target.file, sql);
 }
 
-function fromDbRow(row) {
-  return {
-    id: row.id ?? "",
-    name: row.name ?? "",
-    city: row.city ?? "",
-    state: row.state ?? "",
-    postcode: row.postcode ?? "",
-    street: row.street ?? "",
-    unit: row.unit ?? "",
-    lat: row.lat,
-    lon: row.lon,
-    website: row.website ?? "",
-    phone: row.phone ?? "",
-    email: row.email ?? "",
-    instagram: row.instagram ?? "",
-    facebook: row.facebook ?? "",
-    openingHours: row.opening_hours ?? "",
-    isIndie: row.is_indie ?? 0,
-    brand: row.brand ?? "",
-    sourceUrl: row.source_url ?? "",
-    checkedAt: row.checked_at ?? "",
-  };
-}
-
-function fromCsvRow(row) {
+// SQL and CSV both use the exported snake_case columns; JSON already uses the
+// camelCase record shape. One mapper keeps the field list in step with the digest.
+function fromTableRow(row) {
   return {
     id: row.id ?? "",
     name: row.name ?? "",
@@ -329,8 +313,19 @@ function d1Rows(target) {
       "--command",
       ROW_QUERY,
     ]);
-    const parsed = JSON.parse(output.trim());
-    return Array.isArray(parsed) ? parsed.flatMap((entry) => entry.results ?? []) : [];
+    let parsed;
+    try {
+      parsed = JSON.parse(output.trim());
+    } catch {
+      throw new Error("Could not parse the Wrangler JSON output; run the query by hand to inspect it.");
+    }
+    const rows = Array.isArray(parsed)
+      ? parsed.flatMap((entry) => entry.results ?? [])
+      : Array.isArray(parsed?.results)
+        ? parsed.results
+        : null;
+    if (!rows) throw new Error("Wrangler returned an unexpected JSON shape for the verification query.");
+    return rows;
   }
   if (!existsSync(target.file)) {
     throw new Error(`No database at ${target.file}; run without --verify-only to create and seed it.`);
@@ -376,7 +371,11 @@ if (!verifyOnly) {
   if (!skipSeed) {
     step("Reseed the database");
     const target = database();
-    seedDatabase(target);
+    try {
+      seedDatabase(target);
+    } catch (error) {
+      die(`Could not seed ${target.label}: ${error.message}`);
+    }
     console.log(`Loaded data/us-bookstores.sql into ${target.label}.`);
   }
 }
@@ -391,19 +390,19 @@ try {
   die(`Could not read ${JSON_PATH}: ${error.message}`);
 }
 try {
-  csvRecords = csvRows().map(fromCsvRow);
+  csvRecords = csvRows().map(fromTableRow);
 } catch (error) {
   die(`Could not read ${CSV_PATH}: ${error.message}`);
 }
 let sqlRecords;
 let d1Records;
 try {
-  sqlRecords = sqlRows().map(fromDbRow);
+  sqlRecords = sqlRows().map(fromTableRow);
 } catch (error) {
   die(`SQL verification failed: ${error.message}`);
 }
 try {
-  d1Records = d1Rows(target).map(fromDbRow);
+  d1Records = d1Rows(target).map(fromTableRow);
 } catch (error) {
   die(`Database verification failed (${target.label}): ${error.message}`);
 }
@@ -418,6 +417,30 @@ const sources = [
 for (const [name, digest, rows] of sources) {
   console.log(`  ${name.padEnd(4)} ${format(rows)}  ${digest.slice(0, 16)}`);
 }
+const report = readFileSync(REPORT_PATH, "utf8");
+const reportTotal = report.match(/Bookshops: \*\*(\d+)\*\*/);
+const reportIndie = report.match(/\*\*\d+\*\* \((\d+) independent/);
+const reportEmails = report.match(/With an email[^:]*: (\d+)/);
+if (!reportTotal || !reportIndie || !reportEmails) {
+  die(`Could not read the totals from ${REPORT_PATH}; rebuild it.`);
+}
+const reportCounts = {
+  total: Number(reportTotal[1]),
+  indie: Number(reportIndie[1]),
+  emails: Number(reportEmails[1]),
+};
+console.log(`  Report ${format(reportCounts)}`);
+if (
+  reportCounts.total !== sources[0][2].total ||
+  reportCounts.indie !== sources[0][2].indie ||
+  reportCounts.emails !== sources[0][2].emails
+) {
+  die(
+    `\nThe report's totals (${format(reportCounts)}) differ from the rows (${format(
+      sources[0][2],
+    )}); rebuild it.`,
+  );
+}
 const expected = sources[0][1];
 const disagree = sources.filter(([, digest]) => digest !== expected);
 if (disagree.length) {
@@ -428,4 +451,7 @@ if (disagree.length) {
       "then rebuild and reseed.",
   );
 }
-console.log(`\nAll four sources hold the same ${jsonRecords.length.toLocaleString("en-US")} rows (${target.label}).`);
+console.log(
+  `\nAll four sources hold the same ${jsonRecords.length.toLocaleString("en-US")} rows (${target.label}), ` +
+    "and the report's totals match.",
+);

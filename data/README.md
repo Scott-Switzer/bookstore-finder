@@ -34,8 +34,8 @@ node scripts/outreach-batch.mjs --limit=25       # next batch, appended to the s
   resumes where it stopped. `--retry-errors` re-opens only the transient `error:*` results;
   `--force` re-crawls everything.
 - `scripts/directory-sync.mjs` is the single command: build, enrich, rebuild, reseed and then
-  hash every exported column of every row in JSON, CSV, SQL and the database, exiting non-zero
-  if any detail differs. `--verify-only` re-checks without crawling;
+  hash every exported column of every row in JSON, CSV, SQL and the database and check the
+  report's totals, exiting non-zero if any detail differs. Tests: `node --test "test/**/*.test.mjs"`. `--verify-only` re-checks without crawling;
   `--remote` seeds the remote database (needs the application backend's Wrangler config);
   `--db=<path>` chooses a specific SQLite file. Without a Wrangler config it uses the one local
   D1 that already holds `bookstore_directory`, or creates `data/directory.sqlite`, so the
