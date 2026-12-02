@@ -2,6 +2,7 @@
 // No dependencies: the fetch/build/enrich scripts and the tests all import this.
 
 import { createHash } from "node:crypto";
+import { renameSync, unlinkSync, writeFileSync } from "node:fs";
 
 export const STATES = [
   { code: "AL", name: "Alabama" },
@@ -56,6 +57,11 @@ export const STATES = [
   { code: "WV", name: "West Virginia" },
   { code: "WI", name: "Wisconsin" },
   { code: "WY", name: "Wyoming" },
+  // Territories are part of the US bookstore market and have ISO 3166-2 areas.
+  { code: "AS", name: "American Samoa" },
+  { code: "GU", name: "Guam" },
+  { code: "MP", name: "Northern Mariana Islands" },
+  { code: "VI", name: "U.S. Virgin Islands" },
 ];
 
 export const STATE_CODES = new Set(STATES.map((state) => state.code));
@@ -97,6 +103,9 @@ const STATE_ALIASES = new Map([
   ["washington dc", "DC"],
   ["washington d.c", "DC"],
   ["d.c", "DC"],
+  ["us virgin islands", "VI"],
+  ["virgin islands", "VI"],
+  ["marianas", "MP"],
 ]);
 
 /** Turn "California", "calif." or "CA" into "CA". Returns null when unknown. */
@@ -354,29 +363,34 @@ export function extractEmails(html, { limit = 20 } = {}) {
   return [...found];
 }
 
-// Every column the directory exports. The digest is a parity check between the
-// four artefacts, so it must cover all of them rather than the fields outreach reads.
-const DIGEST_FIELDS = [
-  "id",
-  "name",
-  "city",
-  "state",
-  "postcode",
-  "street",
-  "unit",
-  "lat",
-  "lon",
-  "website",
-  "phone",
-  "email",
-  "instagram",
-  "facebook",
-  "openingHours",
-  "isIndie",
-  "brand",
-  "sourceUrl",
-  "checkedAt",
+// Every column the directory exports to CSV, SQLite and D1, in display order.
+// This one list drives the CSV header, the verification query, the row mapper
+// and the digest, so a new field cannot reach one artefact and miss another.
+export const EXPORTED_FIELDS = [
+  { key: "id", column: "id" },
+  { key: "name", column: "name" },
+  { key: "city", column: "city" },
+  { key: "state", column: "state" },
+  { key: "postcode", column: "postcode" },
+  { key: "street", column: "street" },
+  { key: "unit", column: "unit" },
+  { key: "lat", column: "lat" },
+  { key: "lon", column: "lon" },
+  { key: "website", column: "website" },
+  { key: "phone", column: "phone" },
+  { key: "email", column: "email" },
+  { key: "instagram", column: "instagram" },
+  { key: "facebook", column: "facebook" },
+  { key: "openingHours", column: "opening_hours" },
+  { key: "isIndie", column: "is_indie" },
+  { key: "brand", column: "brand" },
+  { key: "sourceUrl", column: "source_url" },
+  { key: "checkedAt", column: "checked_at" },
+  { key: "enrichedAt", column: "enriched_at" },
+  { key: "emailSource", column: "email_source" },
 ];
+
+const DIGEST_FIELDS = EXPORTED_FIELDS.map((field) => field.key);
 
 /** Content hash over every exported column; row order does not matter. */
 export function directoryDigest(records) {
@@ -552,8 +566,8 @@ export function robotsAllows(text, path = "/", userAgent = "bookloop") {
   return { allowed: best.length === -1 ? true : best.allow, crawlDelay };
 }
 
-// Territories are not in STATES (their ISO area queries differ), but bookshops there
-// are still US shops, so map their Census names when a shape file includes them.
+// Territory names vary between sources, so map the Census variants when a shape
+// file includes them.
 const TERRITORY_CODES = new Map([
   ["guam", "GU"],
   ["american samoa", "AS"],
@@ -640,6 +654,52 @@ export function toCsv(records, columns) {
     columns.map((column) => csvEscape(typeof column.value === "function" ? column.value(record) : record[column.key])).join(","),
   );
   return `${[header, ...lines].join("\r\n")}\r\n`;
+}
+
+/** Write beside the target and rename, so a crash never leaves a half file. */
+export function writeFileAtomic(path, content) {
+  const temp = `${path}.tmp-${process.pid}`;
+  try {
+    writeFileSync(temp, content);
+    renameSync(temp, path);
+  } catch (error) {
+    try {
+      unlinkSync(temp);
+    } catch {
+      // The temp file may never have been created; nothing to clean up.
+    }
+    throw error;
+  }
+}
+
+/**
+ * Read the outreach log's suppression sets. A shop is suppressed while it has a
+ * row whose status is not `released`; marking a discarded batch `released` frees
+ * those shops again, as the data README promises.
+ */
+export function parseOutreachLog(text = "") {
+  const ids = new Set();
+  const emails = new Set();
+  const lines = String(text).split(/\r?\n/).filter(Boolean);
+  if (!lines.length) return { ids, emails };
+  const start = /^id,/i.test(lines[0]) ? 1 : 0;
+  for (const line of lines.slice(start)) {
+    const fields = line.split(",");
+    const id = (fields[0] || "").replace(/^"|"$/g, "");
+    const status = (fields[1] || "").replace(/^"|"$/g, "").trim().toLowerCase();
+    if (status === "released") continue;
+    const email = (fields[3] || "").replace(/^"|"$/g, "").toLowerCase();
+    if (id) ids.add(id);
+    if (email) emails.add(email);
+  }
+  return { ids, emails };
+}
+
+/** Retry only failures that a later attempt can fix (network, timeout, 429, 5xx). */
+export function isTransientError(status = "") {
+  return /^error:(fetch failed|terminated|The operation was aborted|HTTP (408|425|429|5\d\d))/.test(
+    String(status),
+  );
 }
 
 /** SQL literal for D1/SQLite. */

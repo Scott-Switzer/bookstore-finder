@@ -7,7 +7,7 @@ It is separate from the three-city storefront seed, which the application pull r
 
 ```bash
 node scripts/fetch-bookstores.mjs               # one US-wide Overpass query; resumable
-node scripts/fetch-bookstores.mjs --states      # one query per state (authoritative state, slower)
+node scripts/fetch-bookstores.mjs --states      # one query per state/territory (authoritative, slower)
 node scripts/fetch-bookstores.mjs --states --only=NY,CA
 node scripts/build-directory.mjs                # normalise + dedupe + report
 node scripts/directory-sync.mjs                 # one command: rebuild, enrich, reseed, verify
@@ -17,29 +17,36 @@ node scripts/outreach-batch.mjs --limit=25       # next batch, appended to the s
 ```
 
 - `scripts/fetch-bookstores.mjs` queries Overpass for the whole US and writes
-  `data/osm-us/US-ALL.json`, or with `--states` once per state area into `US-XX.json`. It sends
+  `data/osm-us/US-ALL.json`, or with `--states` once per state or territory area into
+  `US-XX.json`. It sends
   one request at a time, waits between requests, retries with backoff and skips work already on
   disk, so re-running the same command fills gaps.
 - `data/us-states.geojson` holds the 50 states, DC and the five territories from the US Census
-  TIGERweb state boundaries (public domain, simplified to about 0.004°), used only to infer a
-  state for shops whose OSM address omits it. `addr:state` always wins when present.
+  TIGERweb state boundaries (public domain, simplified for point-in-polygon checks), used only
+  to infer a state for shops whose OSM address omits it. `addr:state` always wins when present.
 - `scripts/build-directory.mjs` reads the harvest, normalises names, addresses and contact
   fields, merges same-name listings within 150 m, flags chains (`brand` tag or name list) and
   writes `us-bookstores.json`, `.csv`, `.sql` and `us-bookstores-report.md`. The SQL starts by
   deleting the table's rows, so reloading it replaces the directory instead of duplicating it.
+  Each record also carries `enriched_at` and `email_source`, exported to the CSV and database,
+  so a contact's freshness and origin survive outside the JSON.
 - `scripts/enrich-contacts.mjs` reads each shop's own website for public business contact
-  details: `robots.txt` and `Crawl-delay` are honoured, 429/503 are retried with backoff, at
-  most three pages per shop, responses capped at 600 KB, and requests are spaced per host.
+  details: `robots.txt` and `Crawl-delay` are honoured on every redirect hop, 429/503 are
+  retried with backoff, three pages per shop are read by default (up to four with `--pages`),
+  reading stops after 600 KB of a response, and requests are spaced per host.
   Output includes `us-bookstores-outreach.csv`, and progress is stored as `enrichedAt` so it
-  resumes where it stopped. `--retry-errors` re-opens only the transient `error:*` results;
-  `--force` re-crawls everything.
+  resumes where it stopped. `--retry-errors` re-opens only transient failures (network,
+  timeout, 429 and 5xx); a 403 or 404 stays checked unless `--force` is used.
 - `scripts/directory-sync.mjs` is the single command: build, enrich, rebuild, reseed and then
   hash every exported column of every row in JSON, CSV, SQL and the database and check the
-  report's totals, exiting non-zero if any detail differs. Tests: `node --test "test/**/*.test.mjs"`. `--verify-only` re-checks without crawling;
-  `--remote` seeds the remote database (needs the application backend's Wrangler config);
-  `--db=<path>` chooses a specific SQLite file. Without a Wrangler config it uses the one local
-  D1 that already holds `bookstore_directory`, or creates `data/directory.sqlite`, so the
-  command works on a checkout that does not have the application backend yet.
+  report's totals and its full per-state table, exiting non-zero if any detail differs. Tests:
+  `node --test test/`. It refuses to replace a directory with a harvest that is
+  more than 10% smaller unless `--allow-shrink` is passed, so one leftover state file cannot
+  wipe the rest. `--verify-only` re-checks without crawling; `--remote` seeds the remote
+  database (needs the application backend's Wrangler config); `--db=<path>` chooses a specific
+  SQLite file. Without a Wrangler config it uses the one local D1 that already holds
+  `bookstore_directory`, or creates `data/directory.sqlite`, so the command works on a checkout
+  that does not have the application backend yet.
 - `scripts/outreach-batch.mjs` picks indie shops that have an email, writes
   `data/outreach-batch.csv` and appends them to `data/outreach-log.csv`, which acts as the
   suppression list: a logged id or email is never selected again, whatever its status.

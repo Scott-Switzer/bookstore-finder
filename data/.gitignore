@@ -2,6 +2,7 @@
 # outreach logs persist locally but are rebuilt from their sources, so they are not
 # committed. data/us-states.geojson is the only input here that is committed.
 osm-us/
+*.tmp-*
 directory.sqlite
 directory.sqlite-shm
 directory.sqlite-wal

@@ -7,10 +7,13 @@
 //   data/us-bookstores.sql    upsert into the bookstore_directory table
 //   data/us-bookstores-report.md  coverage and contactability summary
 //
+//   node scripts/build-directory.mjs --allow-shrink   # accept a >10% row drop
+//
 // Data © OpenStreetMap contributors, ODbL 1.0.
 
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import {
+  EXPORTED_FIELDS,
   isChain,
   isUsableEmail,
   loadStateShapes,
@@ -20,11 +23,13 @@ import {
   sqlValue,
   stateForPoint,
   toCsv,
+  writeFileAtomic,
 } from "./lib/directory.mjs";
 
 const IN_DIR = "data/osm-us";
 const SHAPES_PATH = "data/us-states.geojson";
 const has = (name) => process.argv.includes(`--${name}`);
+const allowShrink = has("allow-shrink");
 const OUT_JSON = "data/us-bookstores.json";
 const OUT_CSV = "data/us-bookstores.csv";
 const OUT_SQL = "data/us-bookstores.sql";
@@ -87,28 +92,39 @@ const ENRICHED_FIELDS = [
 
 function loadEnrichment() {
   const map = new Map();
-  if (!existsSync(OUT_JSON)) return map;
+  if (!existsSync(OUT_JSON)) return { map, count: 0 };
+  let previous;
   try {
-    const previous = JSON.parse(readFileSync(OUT_JSON, "utf8"));
-    for (const record of Array.isArray(previous) ? previous : []) {
-      if (!record.enrichedAt) continue;
-      // Index by every id the record absorbed, so a dedupe that changes which
-      // listing is primary does not orphan its scraped contact details.
-      for (const id of [record.id, ...(record.mergedIds || [])]) map.set(id, record);
-    }
-  } catch {
-    return map;
+    previous = JSON.parse(readFileSync(OUT_JSON, "utf8"));
+  } catch (error) {
+    // Silently starting empty would drop every crawled email on the next build
+    // and still let verification certify the smaller directory.
+    throw new Error(
+      `Could not read ${OUT_JSON}: ${error.message}. Fix it, or delete it to rebuild without enrichment.`,
+    );
   }
-  return map;
+  if (!Array.isArray(previous)) {
+    throw new Error(`${OUT_JSON} is not a JSON array; fix it or delete it before rebuilding.`);
+  }
+  for (const record of previous) {
+    if (!record.enrichedAt) continue;
+    // Index by every id the record absorbed, so a dedupe that changes which
+    // listing is primary does not orphan its scraped contact details.
+    for (const id of [record.id, ...(record.mergedIds || [])]) map.set(id, record);
+  }
+  return { map, count: previous.length };
 }
 
 function loadRecords() {
   if (!existsSync(IN_DIR)) {
-    throw new Error(`No harvest found at ${IN_DIR}. Run: npm run fetch:us`);
+    throw new Error(`No harvest found at ${IN_DIR}. Run: node scripts/fetch-bookstores.mjs`);
   }
   const files = readdirSync(IN_DIR)
     .filter((file) => /^US-(ALL|[A-Z]{2})\.json$/.test(file))
     .sort();
+  if (!files.length) {
+    throw new Error(`No harvest files in ${IN_DIR}. Run: node scripts/fetch-bookstores.mjs`);
+  }
   const byId = new Map();
   const osmTimestamps = {};
   const shapes = existsSync(SHAPES_PATH) ? loadStateShapes(JSON.parse(readFileSync(SHAPES_PATH, "utf8"))) : [];
@@ -127,6 +143,9 @@ function loadRecords() {
     }
   }
 
+  if (!byId.size) {
+    throw new Error(`The harvest in ${IN_DIR} contained no usable shop=books records.`);
+  }
   return { records: [...byId.values()], files, osmTimestamps };
 }
 
@@ -141,7 +160,18 @@ function summarize(records) {
     (record) => record.website || record.phone || record.email || record.instagram || record.facebook,
   ).length;
   const withHours = records.filter((record) => record.openingHours).length;
-  return { total, indie: indie.length, withWebsite, withPhone, withEmail, withSocial, withAnyContact, withHours };
+  const withEnrichedEmail = records.filter((record) => record.emailSource).length;
+  return {
+    total,
+    indie: indie.length,
+    withWebsite,
+    withPhone,
+    withEmail,
+    withEnrichedEmail,
+    withSocial,
+    withAnyContact,
+    withHours,
+  };
 }
 
 function byState(records) {
@@ -180,6 +210,7 @@ function buildReport({ records, summary, mergedCount, stateRows, files, osmTimes
     `- With a website: ${summary.withWebsite} (${percent(summary.withWebsite, summary.total)})`,
     `- With a phone: ${summary.withPhone} (${percent(summary.withPhone, summary.total)})`,
     `- With an email (OSM or site-enriched): ${summary.withEmail} (${percent(summary.withEmail, summary.total)})`,
+    `- Email verified on the shop's own site: ${summary.withEnrichedEmail}`,
     `- With a social profile (OSM or site-enriched): ${summary.withSocial} (${percent(summary.withSocial, summary.total)})`,
     `- Reachable somehow (web, phone, email, social): ${summary.withAnyContact} (${percent(summary.withAnyContact, summary.total)})`,
     `- With opening hours: ${summary.withHours} (${percent(summary.withHours, summary.total)})`,
@@ -230,6 +261,8 @@ function buildSql(records) {
     "source",
     "source_url",
     "checked_at",
+    "enriched_at",
+    "email_source",
     "imported_at",
   ];
   const lines = [
@@ -265,6 +298,8 @@ function buildSql(records) {
       record.source,
       record.sourceUrl,
       record.checkedAt,
+      record.enrichedAt,
+      record.emailSource,
       now,
     ];
     lines.push(
@@ -282,36 +317,16 @@ function buildSql(records) {
   return `${lines.join("\n")}\n`;
 }
 
-const CSV_COLUMNS = [
-  { key: "id", label: "id" },
-  { key: "name", label: "name" },
-  { key: "city", label: "city" },
-  { key: "state", label: "state" },
-  { key: "postcode", label: "postcode" },
-  { key: "street", label: "street" },
-  { key: "unit", label: "unit" },
-  { key: "lat", label: "lat" },
-  { key: "lon", label: "lon" },
-  { key: "website", label: "website" },
-  { key: "phone", label: "phone" },
-  { key: "email", label: "email" },
-  { key: "instagram", label: "instagram" },
-  { key: "facebook", label: "facebook" },
-  { key: "openingHours", label: "opening_hours" },
-  { key: "isIndie", label: "is_indie" },
-  { key: "brand", label: "brand" },
-  { key: "sourceUrl", label: "source_url" },
-  { key: "checkedAt", label: "checked_at" },
-];
+const CSV_COLUMNS = EXPORTED_FIELDS.map(({ key, column }) => ({ key, label: column }));
 
 function main() {
   const { records, files, osmTimestamps } = loadRecords();
   const deduped = mergeDuplicates(records);
-  const enrichment = has("no-merge") ? new Map() : loadEnrichment();
+  const enrichment = loadEnrichment();
   let mergedEnrichment = 0;
   let staleEnrichment = 0;
   for (const record of deduped.records) {
-    const previous = enrichment.get(record.id);
+    const previous = enrichment.map.get(record.id);
     if (!previous) continue;
     // A different website means the old contact details are unverified: drop them.
     if (previous.website && record.website && previous.website !== record.website) {
@@ -332,13 +347,22 @@ function main() {
       String(a.city || "").localeCompare(String(b.city || "")) ||
       a.name.localeCompare(b.name),
   );
+  // Refuse before writing anything: a one-state harvest left on disk must not
+  // replace the national files with a fraction of their rows.
+  if (!allowShrink && enrichment.count > 0 && sorted.length < enrichment.count * 0.9) {
+    throw new Error(
+      `Refusing to shrink the directory from ${enrichment.count.toLocaleString("en-US")} to ` +
+        `${sorted.length.toLocaleString("en-US")} rows: the harvest looks incomplete. Re-run the ` +
+        "harvest, or pass --allow-shrink if the drop is intended.",
+    );
+  }
   const summary = summarize(sorted);
   const stateRows = byState(sorted);
 
-  writeFileSync(OUT_JSON, `${JSON.stringify(sorted, null, 2)}\n`);
-  writeFileSync(OUT_CSV, toCsv(sorted, CSV_COLUMNS));
-  writeFileSync(OUT_SQL, buildSql(sorted));
-  writeFileSync(
+  writeFileAtomic(OUT_JSON, `${JSON.stringify(sorted, null, 2)}\n`);
+  writeFileAtomic(OUT_CSV, toCsv(sorted, CSV_COLUMNS));
+  writeFileAtomic(OUT_SQL, buildSql(sorted));
+  writeFileAtomic(
     OUT_REPORT,
     buildReport({
       records: sorted,

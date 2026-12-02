@@ -7,7 +7,8 @@
 //   node scripts/directory-sync.mjs --verify-only    # only compare the four sources
 //   node scripts/directory-sync.mjs --remote         # seed the remote D1 (needs wrangler config)
 //   node scripts/directory-sync.mjs --db=./data/other.sqlite
-//   node scripts/directory-sync.mjs --no-seed         # rebuild + verify without touching a database
+//   node scripts/directory-sync.mjs --no-seed         # rebuild + verify, without reseeding the database
+//   node scripts/directory-sync.mjs --allow-shrink    # permit a deliberate drop of more than 10%
 //
 // --remote targets the Wrangler D1, needs wrangler.jsonc and cannot be combined with
 // --db; it fails before any work when that config is absent.
@@ -25,7 +26,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { directoryDigest } from "./lib/directory.mjs";
+import { EXPORTED_FIELDS, directoryDigest } from "./lib/directory.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = join(ROOT, "data");
@@ -37,15 +38,13 @@ const MIGRATION_PATH = join(ROOT, "migrations", "0005_bookstore_directory.sql");
 const STANDALONE_DB = join(DATA_DIR, "directory.sqlite");
 
 const ROW_QUERY =
-  "SELECT id, COALESCE(name, '') AS name, COALESCE(city, '') AS city, " +
-  "COALESCE(state, '') AS state, COALESCE(postcode, '') AS postcode, " +
-  "COALESCE(street, '') AS street, COALESCE(unit, '') AS unit, lat, lon, " +
-  "COALESCE(website, '') AS website, COALESCE(phone, '') AS phone, " +
-  "COALESCE(email, '') AS email, COALESCE(instagram, '') AS instagram, " +
-  "COALESCE(facebook, '') AS facebook, COALESCE(opening_hours, '') AS opening_hours, " +
-  "COALESCE(is_indie, 1) AS is_indie, COALESCE(brand, '') AS brand, " +
-  "COALESCE(source_url, '') AS source_url, COALESCE(checked_at, '') AS checked_at " +
-  "FROM bookstore_directory ORDER BY id;";
+  "SELECT " +
+  EXPORTED_FIELDS.map(({ key, column }) => {
+    if (key === "lat" || key === "lon") return column;
+    if (key === "isIndie") return `COALESCE(${column}, 1) AS ${column}`;
+    return `COALESCE(${column}, '') AS ${column}`;
+  }).join(", ") +
+  " FROM bookstore_directory ORDER BY id;";
 
 const argv = process.argv.slice(2);
 const flag = (name) => {
@@ -66,6 +65,8 @@ const dbPath = flag("db");
 const limit = flag("limit");
 const concurrency = flag("concurrency");
 const delay = flag("delay");
+const allowShrink = has("allow-shrink");
+if (dbPath === true) die("--db needs a path, for example --db=data/directory.sqlite.");
 
 // node:sqlite ships with Node 22.5+; the sqlite3 CLI is only a fallback.
 let DatabaseSync = null;
@@ -201,48 +202,79 @@ function database() {
 function seedDatabase(target) {
   if (target.kind === "wrangler") {
     const scope = remote ? "--remote" : "--local";
-    // A fresh D1 has no bookstore_directory table, so apply the migration first.
+    // The table is generated, so rebuild it to pick up schema changes instead of
+    // trying to add columns to an older local copy.
+    runWrangler(["d1", "execute", "bookloop", scope, "--yes", "--command", "DROP TABLE IF EXISTS bookstore_directory;"]);
     runWrangler(["d1", "execute", "bookloop", scope, "--yes", "--file=./migrations/0005_bookstore_directory.sql"]);
     runWrangler(["d1", "execute", "bookloop", scope, "--yes", "--file=./data/us-bookstores.sql"]);
     return;
   }
   mkdirSync(dirname(target.file), { recursive: true });
-  const sql = `${readFileSync(MIGRATION_PATH, "utf8")}\n${readFileSync(SQL_PATH, "utf8")}`;
-  execSql(target.file, sql);
+  const sql = `DROP TABLE IF EXISTS bookstore_directory;\n${readFileSync(
+    MIGRATION_PATH,
+    "utf8",
+  )}\n${readFileSync(SQL_PATH, "utf8")}`;
+  // One transaction, so a failed reload leaves the previous directory intact
+  // instead of an empty table with a partial set of rows.
+  execSql(target.file, `BEGIN;\n${sql}\nCOMMIT;`);
 }
 
 // SQL and CSV both use the exported snake_case columns; JSON already uses the
 // camelCase record shape. One mapper keeps the field list in step with the digest.
 function fromTableRow(row) {
-  return {
-    id: row.id ?? "",
-    name: row.name ?? "",
-    city: row.city ?? "",
-    state: row.state ?? "",
-    postcode: row.postcode ?? "",
-    street: row.street ?? "",
-    unit: row.unit ?? "",
-    lat: row.lat,
-    lon: row.lon,
-    website: row.website ?? "",
-    phone: row.phone ?? "",
-    email: row.email ?? "",
-    instagram: row.instagram ?? "",
-    facebook: row.facebook ?? "",
-    openingHours: row.opening_hours ?? "",
-    isIndie: row.is_indie ?? 0,
-    brand: row.brand ?? "",
-    sourceUrl: row.source_url ?? "",
-    checkedAt: row.checked_at ?? "",
-  };
+  const record = {};
+  for (const { key, column } of EXPORTED_FIELDS) {
+    const value = row[column];
+    if (key === "lat" || key === "lon") record[key] = value ?? null;
+    else if (key === "isIndie") record[key] = value ?? 0;
+    else record[key] = value ?? "";
+  }
+  return record;
 }
 
 function counts(rows) {
   return {
     total: rows.length,
-    indie: rows.filter((row) => Number(row.is_indie ?? row.isIndie) === 1).length,
+    indie: rows.filter((row) => Number(row.isIndie) === 1).length,
     emails: rows.filter((row) => row.email).length,
   };
+}
+
+function byStateCounts(records) {
+  const map = new Map();
+  for (const record of records) {
+    const key = record.state || "??";
+    if (!map.has(key)) map.set(key, { total: 0, indie: 0, website: 0, email: 0 });
+    const entry = map.get(key);
+    entry.total += 1;
+    if (Number(record.isIndie) === 1) entry.indie += 1;
+    if (record.website) entry.website += 1;
+    if (record.email) entry.email += 1;
+  }
+  return map;
+}
+
+// The report's state table is part of the guarantee, not decoration. Parse it so
+// a hand-edited or stale row fails the run just like a changed CSV cell.
+function reportStateRows(report) {
+  const start = report.indexOf("## By state");
+  if (start === -1) return null;
+  const rows = [];
+  let headerSeen = false;
+  for (const line of report.slice(start).split("\n")) {
+    if (!line.startsWith("|")) {
+      if (rows.length) break;
+      continue;
+    }
+    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    if (!headerSeen) {
+      headerSeen = true;
+      continue;
+    }
+    if (cells.every((cell) => /^:?-+:?$/.test(cell))) continue;
+    rows.push(cells);
+  }
+  return rows;
 }
 
 function csvRows() {
@@ -290,8 +322,8 @@ function csvRows() {
 
 function sqlRows() {
   const target = join(tmpdir(), `bookloop-verify-${process.pid}-${Date.now()}.sqlite`);
-  execSql(target, `${readFileSync(MIGRATION_PATH, "utf8")}\n${readFileSync(SQL_PATH, "utf8")}`);
   try {
+    execSql(target, `${readFileSync(MIGRATION_PATH, "utf8")}\n${readFileSync(SQL_PATH, "utf8")}`);
     return queryRows(target, ROW_QUERY);
   } finally {
     try {
@@ -302,31 +334,46 @@ function sqlRows() {
   }
 }
 
-function d1Rows(target) {
-  if (target.kind === "wrangler") {
-    const output = runWranglerCapture([
-      "d1",
-      "execute",
-      "bookloop",
-      remote ? "--remote" : "--local",
-      "--json",
-      "--command",
-      ROW_QUERY,
-    ]);
-    let parsed;
-    try {
-      parsed = JSON.parse(output.trim());
-    } catch {
-      throw new Error("Could not parse the Wrangler JSON output; run the query by hand to inspect it.");
-    }
-    const rows = Array.isArray(parsed)
-      ? parsed.flatMap((entry) => entry.results ?? [])
-      : Array.isArray(parsed?.results)
-        ? parsed.results
-        : null;
-    if (!rows) throw new Error("Wrangler returned an unexpected JSON shape for the verification query.");
-    return rows;
+function wranglerRows(sql) {
+  const output = runWranglerCapture([
+    "d1",
+    "execute",
+    "bookloop",
+    remote ? "--remote" : "--local",
+    "--json",
+    "--command",
+    sql,
+  ]);
+  let parsed;
+  try {
+    parsed = JSON.parse(output.trim());
+  } catch {
+    throw new Error("Could not parse the Wrangler JSON output; run the query by hand to inspect it.");
   }
+  const rows = Array.isArray(parsed)
+    ? parsed.flatMap((entry) => entry.results ?? [])
+    : Array.isArray(parsed?.results)
+      ? parsed.results
+      : null;
+  if (!rows) throw new Error("Wrangler returned an unexpected JSON shape for the verification query.");
+  return rows;
+}
+
+// Existing row count, used to refuse a seed that would wipe most of the table.
+function rowCount(target) {
+  if (target.kind === "wrangler") {
+    const exists = wranglerRows(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name='bookstore_directory';",
+    );
+    if (!exists.length) return 0;
+    return Number(wranglerRows("SELECT COUNT(*) AS n FROM bookstore_directory;")[0]?.n ?? 0);
+  }
+  if (!existsSync(target.file) || !hasTable(target.file)) return 0;
+  return Number(queryRows(target.file, "SELECT COUNT(*) AS n FROM bookstore_directory;")[0]?.n ?? 0);
+}
+
+function d1Rows(target) {
+  if (target.kind === "wrangler") return wranglerRows(ROW_QUERY);
   if (!existsSync(target.file)) {
     throw new Error(`No database at ${target.file}; run without --verify-only to create and seed it.`);
   }
@@ -352,9 +399,12 @@ if (remote && !wranglerConfig()) {
   );
 }
 
+const buildArgs = ["scripts/build-directory.mjs"];
+if (allowShrink) buildArgs.push("--allow-shrink");
+
 if (!verifyOnly) {
   step("Build from the current harvest");
-  run(process.execPath, ["scripts/build-directory.mjs"]);
+  run(process.execPath, buildArgs);
 
   if (!skipEnrich) {
     step("Enrich contacts (public business pages only, resumable)");
@@ -365,12 +415,33 @@ if (!verifyOnly) {
     run(process.execPath, args);
 
     step("Rebuild so every artefact includes the enrichment");
-    run(process.execPath, ["scripts/build-directory.mjs"]);
+    run(process.execPath, buildArgs);
   }
 
   if (!skipSeed) {
     step("Reseed the database");
     const target = database();
+    let existing = 0;
+    try {
+      existing = rowCount(target);
+    } catch (error) {
+      die(`Could not read ${target.label} before seeding: ${error.message}`);
+    }
+    let incoming = 0;
+    try {
+      incoming = JSON.parse(readFileSync(JSON_PATH, "utf8")).length;
+    } catch (error) {
+      die(`Could not read ${JSON_PATH} before seeding: ${error.message}`);
+    }
+    // A partial harvest (say, one state file) must not silently replace a
+    // complete directory with a fraction of it.
+    if (existing > 0 && incoming < existing * 0.9 && !allowShrink) {
+      die(
+        `Refusing to replace ${existing.toLocaleString("en-US")} rows with ${incoming.toLocaleString(
+          "en-US",
+        )} rows: the harvest looks incomplete. Re-run the harvest, or pass --allow-shrink if the drop is intended.`,
+      );
+    }
     try {
       seedDatabase(target);
     } catch (error) {
@@ -441,6 +512,54 @@ if (
     )}); rebuild it.`,
   );
 }
+const stateCounts = byStateCounts(jsonRecords);
+const reportRows = reportStateRows(report);
+if (!reportRows) {
+  die(`Could not read the by-state table from ${REPORT_PATH}; rebuild it.`);
+}
+const seenStates = new Set();
+for (const cells of reportRows) {
+  if (cells.length !== 5) {
+    die(`Unexpected row in the report's state table: ${cells.join(" | ")}. Rebuild it.`);
+  }
+  const [state, total, indie, website, email] = cells;
+  const row = stateCounts.get(state);
+  if (!row) {
+    die(`The report lists ${state}, which is not in the directory. Rebuild it.`);
+  }
+  if (
+    Number(total) !== row.total ||
+    Number(indie) !== row.indie ||
+    Number(website) !== row.website ||
+    Number(email) !== row.email
+  ) {
+    die(
+      `The report's ${state} row (${total} shops, ${indie} indie, ${website} websites, ${email} emails) ` +
+        `does not match the directory (${row.total}, ${row.indie}, ${row.website}, ${row.email}). Rebuild it.`,
+    );
+  }
+  if (seenStates.has(state)) {
+    die(`The report lists ${state} twice. Rebuild it.`);
+  }
+  seenStates.add(state);
+}
+for (const state of stateCounts.keys()) {
+  if (!seenStates.has(state)) {
+    die(`The report is missing ${state}. Rebuild it.`);
+  }
+}
+const mergedCount = jsonRecords.reduce(
+  (sum, record) => sum + (Number(record.mergedCount) > 1 ? Number(record.mergedCount) - 1 : 0),
+  0,
+);
+const reportMerged = report.match(/Duplicate listings merged: (\d+)/);
+if (!reportMerged || Number(reportMerged[1]) !== mergedCount) {
+  die(
+    `The report's merged-listing count (${reportMerged ? reportMerged[1] : "missing"}) does not match ` +
+      `the directory (${mergedCount}). Rebuild it.`,
+  );
+}
+
 const expected = sources[0][1];
 const disagree = sources.filter(([, digest]) => digest !== expected);
 if (disagree.length) {

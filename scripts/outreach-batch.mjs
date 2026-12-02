@@ -13,7 +13,7 @@
 // Nothing is sent. The batch is a CSV to paste into the sender you choose.
 
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { toCsv } from "./lib/directory.mjs";
+import { parseOutreachLog, toCsv, writeFileAtomic } from "./lib/directory.mjs";
 
 const JSON_PATH = "data/us-bookstores.json";
 const LOG_PATH = "data/outreach-log.csv";
@@ -22,8 +22,17 @@ const BATCH_PATH = "data/outreach-batch.csv";
 const args = process.argv.slice(2);
 const flag = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
 const has = (name) => args.includes(`--${name}`);
-const requestedLimit = Number(flag("limit") ?? 25);
-const LIMIT = Number.isFinite(requestedLimit) && requestedLimit >= 1 ? Math.min(500, Math.floor(requestedLimit)) : 25;
+const rawLimit = flag("limit");
+if (has("limit") && rawLimit === undefined) {
+  console.error("--limit needs a positive number of shops.");
+  process.exit(1);
+}
+const requestedLimit = rawLimit === undefined ? 25 : Number(rawLimit);
+if (!Number.isFinite(requestedLimit) || requestedLimit < 1) {
+  console.error("--limit must be a positive number of shops.");
+  process.exit(1);
+}
+const LIMIT = Math.min(500, Math.floor(requestedLimit));
 const STATE = flag("state")?.toUpperCase();
 const DRY_RUN = has("dry-run");
 
@@ -35,34 +44,17 @@ const COLUMNS = [
   ["website", "website"],
   ["phone", "phone"],
   ["instagram", "instagram"],
+  ["enrichedAt", "enriched_at"],
   ["id", "source_id"],
   ["sourceUrl", "source_url"],
 ].map(([key, label]) => ({ key, label }));
 
-// The log is the suppression list by shop id and by email, so two branches that
-// share an inbox are not emailed twice. Columns are id,status,queued_at,email,name:
-// name is last because it may contain commas.
-function logged() {
-  const ids = new Set();
-  const emails = new Set();
-  if (!existsSync(LOG_PATH)) return { ids, emails };
-  const lines = readFileSync(LOG_PATH, "utf8").split(/\r?\n/).filter(Boolean);
-  if (!lines.length) return { ids, emails };
-  const start = lines[0].toLowerCase().startsWith("id,") ? 1 : 0;
-  for (const line of lines.slice(start)) {
-    const fields = line.split(",");
-    const id = (fields[0] || "").replace(/^"|"$/g, "");
-    const email = (fields[3] || "").replace(/^"|"$/g, "").toLowerCase();
-    if (id) ids.add(id);
-    if (email) emails.add(email);
-  }
-  return { ids, emails };
-}
-
 function main() {
-  if (!existsSync(JSON_PATH)) throw new Error(`Missing ${JSON_PATH}. Run: npm run directory:build`);
+  if (!existsSync(JSON_PATH)) throw new Error(`Missing ${JSON_PATH}. Run: node scripts/build-directory.mjs`);
   const records = JSON.parse(readFileSync(JSON_PATH, "utf8"));
-  const seen = logged();
+  // The log is the suppression list by shop id and by email, so two branches that
+  // share an inbox are not emailed twice. A `released` batch frees its shops again.
+  const seen = parseOutreachLog(existsSync(LOG_PATH) ? readFileSync(LOG_PATH, "utf8") : "");
 
   const eligible = records
     .filter(
@@ -98,7 +90,7 @@ function main() {
   }
 
   if (!DRY_RUN) {
-    writeFileSync(BATCH_PATH, toCsv(batch, COLUMNS));
+    writeFileAtomic(BATCH_PATH, toCsv(batch, COLUMNS));
     if (!existsSync(LOG_PATH)) writeFileSync(LOG_PATH, "id,status,queued_at,email,name\r\n");
     const today = new Date().toISOString().slice(0, 10);
     const rows = batch.map((record) => ({

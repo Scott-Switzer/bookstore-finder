@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS bookstore_directory (
   source TEXT NOT NULL DEFAULT 'osm',
   source_url TEXT,
   checked_at TEXT,
+  enriched_at TEXT,
+  email_source TEXT,
   imported_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

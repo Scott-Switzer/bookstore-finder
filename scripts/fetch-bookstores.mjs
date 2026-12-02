@@ -35,6 +35,14 @@ const DELAY = Math.max(1000, Number(flag("delay") || 1500));
 const ONLY = flag("only")
   ? new Set(flag("only").split(",").map((code) => code.trim().toUpperCase()))
   : null;
+if (ONLY) {
+  const known = new Set(STATES.map((state) => state.code));
+  const unknown = [...ONLY].filter((code) => !known.has(code));
+  if (unknown.length) {
+    console.error(`Unknown state or territory code: ${unknown.join(", ")}`);
+    process.exit(1);
+  }
+}
 // Default is one US-wide query: a single request returns every shop and is far
 // more likely to get through than 52 queued state queries. `--states` fetches
 // state-by-state, which assigns the state authoritatively but is slow.

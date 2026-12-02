@@ -13,14 +13,17 @@
 //
 // Writes data/us-bookstores.json, .csv and data/us-bookstores-outreach.csv.
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import {
+  EXPORTED_FIELDS,
   extractEmails,
   extractSocials,
   findContactLinks,
+  isTransientError,
   pickBestEmail,
   robotsAllows,
   toCsv,
+  writeFileAtomic,
 } from "./lib/directory.mjs";
 
 const JSON_PATH = "data/us-bookstores.json";
@@ -68,27 +71,73 @@ async function waitForHost(host, extraDelay = 0) {
   hostNextSlot.set(host, Date.now() + Math.max(DELAY, crawlDelay) + extraDelay);
 }
 
-async function fetchText(url, attempt = 1) {
-  await waitForHost(new URL(url).hostname);
-  const response = await fetch(url, {
-    redirect: "follow",
-    headers: {
-      "user-agent": UA,
-      accept: "text/html,application/xhtml+xml",
-      "accept-language": "en-US,en;q=0.9",
-    },
-    signal: AbortSignal.timeout(12_000),
-  });
-  if ((response.status === 429 || response.status === 503) && attempt < 3) {
-    const retryAfter = Number(response.headers.get("retry-after")) || attempt * 3;
-    await sleep(Math.min(retryAfter, 30) * 1000);
-    return fetchText(url, attempt + 1);
-  }
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+// Read at most MAX_BYTES off the wire. `response.text()` would buffer the whole
+// body first, so the documented cap has to be enforced on the stream.
+async function readCapped(response) {
   const type = response.headers.get("content-type") || "";
   if (!/text\/html|application\/xhtml/i.test(type)) throw new Error(`not html (${type.slice(0, 40)})`);
-  const text = await response.text();
-  return text.slice(0, MAX_BYTES);
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks = [];
+  let size = 0;
+  try {
+    while (size < MAX_BYTES) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value?.byteLength) continue;
+      const remaining = MAX_BYTES - size;
+      if (value.byteLength >= remaining) {
+        chunks.push(value.subarray(0, remaining));
+        size = MAX_BYTES;
+        await reader.cancel();
+        break;
+      }
+      chunks.push(value);
+      size += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString("utf8");
+}
+
+// Follow redirects by hand so robots.txt is checked for every origin we touch,
+// not only the one named in the directory. Apex -> www is the common case.
+async function fetchText(url, attempt = 1) {
+  let current = url;
+  for (let hop = 0; hop < 5; hop += 1) {
+    const rules = await allowed(current);
+    if (!rules.allowed) throw new Error("robots.txt disallows this page");
+    await waitForHost(new URL(current).hostname);
+    const response = await fetch(current, {
+      redirect: "manual",
+      headers: {
+        "user-agent": UA,
+        accept: "text/html,application/xhtml+xml",
+        "accept-language": "en-US,en;q=0.9",
+      },
+      signal: AbortSignal.timeout(12_000),
+    });
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      if (!location) throw new Error(`HTTP ${response.status} without a Location header`);
+      await response.body?.cancel();
+      current = new URL(location, current).toString();
+      continue;
+    }
+    if ((response.status === 429 || response.status === 503) && attempt < 3) {
+      const retryAfter = Number(response.headers.get("retry-after")) || attempt * 3;
+      await response.body?.cancel();
+      await sleep(Math.min(retryAfter, 30) * 1000);
+      return fetchText(url, attempt + 1);
+    }
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return readCapped(response);
+  }
+  throw new Error("too many redirects");
 }
 
 async function robotsFor(origin) {
@@ -191,27 +240,7 @@ async function enrichOne(record) {
   }
 }
 
-const CSV_COLUMNS = [
-  ["id", "id"],
-  ["name", "name"],
-  ["city", "city"],
-  ["state", "state"],
-  ["postcode", "postcode"],
-  ["street", "street"],
-  ["unit", "unit"],
-  ["lat", "lat"],
-  ["lon", "lon"],
-  ["website", "website"],
-  ["phone", "phone"],
-  ["email", "email"],
-  ["instagram", "instagram"],
-  ["facebook", "facebook"],
-  ["openingHours", "opening_hours"],
-  ["isIndie", "is_indie"],
-  ["brand", "brand"],
-  ["sourceUrl", "source_url"],
-  ["checkedAt", "checked_at"],
-].map(([key, label]) => ({ key, label }));
+const CSV_COLUMNS = EXPORTED_FIELDS.map(({ key, column }) => ({ key, label: column }));
 
 const OUTREACH_COLUMNS = [
   ["name", "name"],
@@ -221,13 +250,14 @@ const OUTREACH_COLUMNS = [
   ["website", "website"],
   ["phone", "phone"],
   ["instagram", "instagram"],
+  ["enrichedAt", "enriched_at"],
   ["id", "source_id"],
   ["sourceUrl", "source_url"],
 ].map(([key, label]) => ({ key, label }));
 
 function save(records) {
-  writeFileSync(JSON_PATH, `${JSON.stringify(records, null, 2)}\n`);
-  writeFileSync(CSV_PATH, toCsv(records, CSV_COLUMNS));
+  writeFileAtomic(JSON_PATH, `${JSON.stringify(records, null, 2)}\n`);
+  writeFileAtomic(CSV_PATH, toCsv(records, CSV_COLUMNS));
   const outreach = records
     .filter((record) => record.email && record.isIndie === 1)
     .sort(
@@ -236,13 +266,13 @@ function save(records) {
         String(a.city || "").localeCompare(String(b.city || "")) ||
         a.name.localeCompare(b.name),
     );
-  writeFileSync(OUTREACH_PATH, toCsv(outreach, OUTREACH_COLUMNS));
+  writeFileAtomic(OUTREACH_PATH, toCsv(outreach, OUTREACH_COLUMNS));
   return outreach.length;
 }
 
 async function main() {
   if (!existsSync(JSON_PATH)) {
-    throw new Error(`Missing ${JSON_PATH}. Run: npm run directory:build`);
+    throw new Error(`Missing ${JSON_PATH}. Run: node scripts/build-directory.mjs`);
   }
   const all = JSON.parse(readFileSync(JSON_PATH, "utf8"));
   let targets = all.filter((record) => record.website);
@@ -255,7 +285,7 @@ async function main() {
     targets = targets.filter(
       (record) =>
         (!record.email && !record.enrichedAt) ||
-        (RETRY_ERRORS && /^error:/.test(record.enrichmentStatus || "")),
+        (RETRY_ERRORS && isTransientError(record.enrichmentStatus || "")),
     );
   }
   if (LIMIT) targets = targets.slice(0, LIMIT);

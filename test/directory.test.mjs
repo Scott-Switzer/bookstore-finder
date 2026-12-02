@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  EXPORTED_FIELDS,
   csvEscape,
   directoryDigest,
   extractEmails,
@@ -8,6 +9,7 @@ import {
   findContactLinks,
   haversineMeters,
   isChain,
+  isTransientError,
   isUsableEmail,
   loadStateShapes,
   mergeDuplicates,
@@ -15,6 +17,7 @@ import {
   normalizeState,
   normalizeUrl,
   parseAddress,
+  parseOutreachLog,
   pickBestEmail,
   robotsAllows,
   sqlValue,
@@ -284,4 +287,37 @@ test("quotes SQL literals safely", () => {
   assert.equal(sqlValue(null), "NULL");
   assert.equal(sqlValue(42.5), "42.5");
   assert.equal(sqlValue(1), "1");
+});
+
+test("frees shops whose only outreach row was released", () => {
+  const log = [
+    "id,status,queued_at,email,name",
+    "osm-node-1,released,2026-01-01,one@shop.example,Cedar Books",
+    "osm-node-2,queued,2026-01-01,two@shop.example,Elm Books",
+    "osm-node-3,released,2026-01-02,two@shop.example,Elm Books",
+  ].join("\r\n");
+  const { ids, emails } = parseOutreachLog(log);
+  assert.equal(ids.has("osm-node-1"), false);
+  assert.equal(ids.has("osm-node-2"), true);
+  assert.equal(emails.has("one@shop.example"), false);
+  assert.equal(emails.has("two@shop.example"), true);
+});
+
+test("retries transient crawl failures but not permanent ones", () => {
+  assert.equal(isTransientError("error:fetch failed"), true);
+  assert.equal(isTransientError("error:HTTP 429"), true);
+  assert.equal(isTransientError("error:HTTP 503"), true);
+  assert.equal(isTransientError("error:The operation was aborted due to timeout"), true);
+  assert.equal(isTransientError("error:HTTP 403"), false);
+  assert.equal(isTransientError("error:HTTP 404"), false);
+  assert.equal(isTransientError("robots"), false);
+});
+
+test("keeps the exported column list unique and covers contact freshness", () => {
+  const keys = EXPORTED_FIELDS.map((field) => field.key);
+  const columns = EXPORTED_FIELDS.map((field) => field.column);
+  assert.equal(new Set(keys).size, keys.length);
+  assert.equal(new Set(columns).size, columns.length);
+  assert.ok(columns.includes("enriched_at"));
+  assert.ok(columns.includes("email_source"));
 });
