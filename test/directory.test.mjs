@@ -243,8 +243,10 @@ test("digests row content rather than row order", () => {
     { id: "b", email: null, website: null, phone: null, name: "B", isIndie: 0 },
   ];
   assert.equal(directoryDigest(rows), directoryDigest([...rows].reverse()));
-  const changed = rows.map((row) => (row.id === "a" ? { ...row, email: "other@x.com" } : row));
-  assert.notEqual(directoryDigest(changed), directoryDigest(rows));
+  const changedEmail = rows.map((row) => (row.id === "a" ? { ...row, email: "other@x.com" } : row));
+  assert.notEqual(directoryDigest(changedEmail), directoryDigest(rows));
+  const changedCity = rows.map((row) => (row.id === "a" ? { ...row, city: "Elsewhere" } : row));
+  assert.notEqual(directoryDigest(changedCity), directoryDigest(rows));
 });
 
 test("reads Census-style NAME properties and territory names", () => {

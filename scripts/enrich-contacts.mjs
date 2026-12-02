@@ -9,6 +9,7 @@
 //   node scripts/enrich-contacts.mjs --limit=50
 //   node scripts/enrich-contacts.mjs --state=NY --limit=100
 //   node scripts/enrich-contacts.mjs --force          # redo every shop, including checked ones
+//   node scripts/enrich-contacts.mjs --retry-errors   # retry only transient error:* results
 //
 // Writes data/us-bookstores.json, .csv and data/us-bookstores-outreach.csv.
 
@@ -40,6 +41,7 @@ if (rawLimit && (!Number.isFinite(LIMIT) || LIMIT < 1)) {
 }
 const STATE = flag("state")?.toUpperCase();
 const FORCE = has("force");
+const RETRY_ERRORS = has("retry-errors");
 const numeric = (name, fallback, min, max) => {
   const raw = flag(name);
   const value = Number(raw ?? fallback);
@@ -247,7 +249,15 @@ async function main() {
   if (STATE) targets = targets.filter((record) => record.state === STATE);
   // Resume: skip shops already checked in an earlier pass, not just those that
   // produced an email, so an interrupted crawl does not re-fetch the failures.
-  if (!FORCE) targets = targets.filter((record) => !record.email && !record.enrichedAt);
+  // --retry-errors re-opens only the transient error:* results; robots and bad URLs
+  // stay checked unless --force is used.
+  if (!FORCE) {
+    targets = targets.filter(
+      (record) =>
+        (!record.email && !record.enrichedAt) ||
+        (RETRY_ERRORS && /^error:/.test(record.enrichmentStatus || "")),
+    );
+  }
   if (LIMIT) targets = targets.slice(0, LIMIT);
 
   console.log(

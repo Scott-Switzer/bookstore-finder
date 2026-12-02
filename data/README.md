@@ -31,10 +31,11 @@ node scripts/outreach-batch.mjs --limit=25       # next batch, appended to the s
   details: `robots.txt` and `Crawl-delay` are honoured, 429/503 are retried with backoff, at
   most three pages per shop, responses capped at 600 KB, and requests are spaced per host.
   Output includes `us-bookstores-outreach.csv`, and progress is stored as `enrichedAt` so it
-  resumes where it stopped.
+  resumes where it stopped. `--retry-errors` re-opens only the transient `error:*` results;
+  `--force` re-crawls everything.
 - `scripts/directory-sync.mjs` is the single command: build, enrich, rebuild, reseed and then
-  hash every row (id, email, website, phone, name, indie flag) in JSON, CSV, SQL and the
-  database, exiting non-zero if any detail differs. `--verify-only` re-checks without crawling;
+  hash every exported column of every row in JSON, CSV, SQL and the database, exiting non-zero
+  if any detail differs. `--verify-only` re-checks without crawling;
   `--remote` seeds the remote database (needs the application backend's Wrangler config);
   `--db=<path>` chooses a specific SQLite file. Without a Wrangler config it uses the one local
   D1 that already holds `bookstore_directory`, or creates `data/directory.sqlite`, so the

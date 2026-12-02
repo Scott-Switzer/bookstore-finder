@@ -7,21 +7,25 @@
 //   node scripts/directory-sync.mjs --verify-only    # only compare the four sources
 //   node scripts/directory-sync.mjs --remote         # seed the remote D1 (needs wrangler config)
 //   node scripts/directory-sync.mjs --db=./data/other.sqlite
+//   node scripts/directory-sync.mjs --no-seed         # rebuild + verify without touching a database
+//
+// --remote targets the Wrangler D1, needs wrangler.jsonc and cannot be combined with
+// --db; it fails before any work when that config is absent.
 //
 // Database target, in order: --db, the Wrangler D1 when wrangler.jsonc exists, the one
 // local D1 file that already contains bookstore_directory, otherwise data/directory.sqlite
 // (created on demand). More than one local D1 candidate is an error, not a guess.
 //
-// Verification hashes id, email, website, phone, name and is_indie for every row in
-// each source, so an edit to any contact detail fails the run, not just a changed count.
+// Verification hashes every exported column for every row in each source, so an edit to
+// a city, postcode or opening time fails the run, not just a changed count.
 // Missing SQL or D1 support is a failure; there is no "agree" without all four.
 
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { directoryDigest } from "./lib/directory.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = join(ROOT, "data");
@@ -32,8 +36,14 @@ const MIGRATION_PATH = join(ROOT, "migrations", "0005_bookstore_directory.sql");
 const STANDALONE_DB = join(DATA_DIR, "directory.sqlite");
 
 const ROW_QUERY =
-  "SELECT id, COALESCE(email, '') AS email, COALESCE(website, '') AS website, " +
-  "COALESCE(phone, '') AS phone, COALESCE(name, '') AS name, is_indie " +
+  "SELECT id, COALESCE(name, '') AS name, COALESCE(city, '') AS city, " +
+  "COALESCE(state, '') AS state, COALESCE(postcode, '') AS postcode, " +
+  "COALESCE(street, '') AS street, COALESCE(unit, '') AS unit, lat, lon, " +
+  "COALESCE(website, '') AS website, COALESCE(phone, '') AS phone, " +
+  "COALESCE(email, '') AS email, COALESCE(instagram, '') AS instagram, " +
+  "COALESCE(facebook, '') AS facebook, COALESCE(opening_hours, '') AS opening_hours, " +
+  "COALESCE(is_indie, 1) AS is_indie, COALESCE(brand, '') AS brand, " +
+  "COALESCE(source_url, '') AS source_url, COALESCE(checked_at, '') AS checked_at " +
   "FROM bookstore_directory ORDER BY id;";
 
 const argv = process.argv.slice(2);
@@ -75,7 +85,6 @@ function run(command, args, options = {}) {
     stdio: options.capture ? "pipe" : "inherit",
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,
-    input: options.input,
   });
   if (result.error) die(`Could not run ${command}: ${result.error.message}`);
   if (result.status !== 0) {
@@ -113,6 +122,11 @@ function runWranglerCapture(args) {
 }
 
 function queryRows(file, sql) {
+  if (!DatabaseSync && spawnSync("sqlite3", ["--version"]).status !== 0) {
+    throw new Error(
+      "No SQLite runtime found: use Node 22.5+ (node:sqlite) or install the sqlite3 CLI.",
+    );
+  }
   if (DatabaseSync) {
     const db = new DatabaseSync(file);
     try {
@@ -180,10 +194,10 @@ function database() {
 
 function seedDatabase(target) {
   if (target.kind === "wrangler") {
-    if (remote && !wranglerConfig()) {
-      die("Remote seeding needs a wrangler config; this branch does not carry the application backend.");
-    }
-    runWrangler(["d1", "execute", "bookloop", remote ? "--remote" : "--local", "--file=./data/us-bookstores.sql"]);
+    const scope = remote ? "--remote" : "--local";
+    // A fresh D1 has no bookstore_directory table, so apply the migration first.
+    runWrangler(["d1", "execute", "bookloop", scope, "--file=./migrations/0005_bookstore_directory.sql"]);
+    runWrangler(["d1", "execute", "bookloop", scope, "--file=./data/us-bookstores.sql"]);
     return;
   }
   mkdirSync(dirname(target.file), { recursive: true });
@@ -191,20 +205,52 @@ function seedDatabase(target) {
   execSql(target.file, sql);
 }
 
-function digestRows(rows) {
-  const lines = rows
-    .map((row) =>
-      [
-        row.id ?? "",
-        row.email ?? "",
-        row.website ?? "",
-        row.phone ?? "",
-        row.name ?? "",
-        Number(row.is_indie ?? row.isIndie ?? 0) ? 1 : 0,
-      ].join("\t"),
-    )
-    .sort();
-  return createHash("sha256").update(lines.join("\n")).digest("hex");
+function fromDbRow(row) {
+  return {
+    id: row.id ?? "",
+    name: row.name ?? "",
+    city: row.city ?? "",
+    state: row.state ?? "",
+    postcode: row.postcode ?? "",
+    street: row.street ?? "",
+    unit: row.unit ?? "",
+    lat: row.lat,
+    lon: row.lon,
+    website: row.website ?? "",
+    phone: row.phone ?? "",
+    email: row.email ?? "",
+    instagram: row.instagram ?? "",
+    facebook: row.facebook ?? "",
+    openingHours: row.opening_hours ?? "",
+    isIndie: row.is_indie ?? 0,
+    brand: row.brand ?? "",
+    sourceUrl: row.source_url ?? "",
+    checkedAt: row.checked_at ?? "",
+  };
+}
+
+function fromCsvRow(row) {
+  return {
+    id: row.id ?? "",
+    name: row.name ?? "",
+    city: row.city ?? "",
+    state: row.state ?? "",
+    postcode: row.postcode ?? "",
+    street: row.street ?? "",
+    unit: row.unit ?? "",
+    lat: row.lat,
+    lon: row.lon,
+    website: row.website ?? "",
+    phone: row.phone ?? "",
+    email: row.email ?? "",
+    instagram: row.instagram ?? "",
+    facebook: row.facebook ?? "",
+    openingHours: row.opening_hours ?? "",
+    isIndie: row.is_indie ?? 0,
+    brand: row.brand ?? "",
+    sourceUrl: row.source_url ?? "",
+    checkedAt: row.checked_at ?? "",
+  };
 }
 
 function counts(rows) {
@@ -286,6 +332,9 @@ function d1Rows(target) {
     const parsed = JSON.parse(output.trim());
     return Array.isArray(parsed) ? parsed.flatMap((entry) => entry.results ?? []) : [];
   }
+  if (!existsSync(target.file)) {
+    throw new Error(`No database at ${target.file}; run without --verify-only to create and seed it.`);
+  }
   return queryRows(target.file, ROW_QUERY);
 }
 
@@ -297,6 +346,15 @@ function format(value) {
 
 if (!existsSync(JSON_PATH)) {
   die(`Nothing to verify: ${JSON_PATH} is missing. Run the harvest and build first.`);
+}
+if (remote && dbPath) {
+  die("--remote targets the Wrangler D1 and cannot be combined with --db. Drop one of them.");
+}
+if (remote && !wranglerConfig()) {
+  die(
+    "--remote needs a Wrangler config (the application backend), which this checkout does not have. " +
+      "Run without --remote to seed the local database.",
+  );
 }
 
 if (!verifyOnly) {
@@ -325,39 +383,49 @@ if (!verifyOnly) {
 
 step("Verify the four sources");
 const target = database();
-const jsonRecords = JSON.parse(readFileSync(JSON_PATH, "utf8"));
-const csvRecords = csvRows();
+let jsonRecords;
+let csvRecords;
+try {
+  jsonRecords = JSON.parse(readFileSync(JSON_PATH, "utf8"));
+} catch (error) {
+  die(`Could not read ${JSON_PATH}: ${error.message}`);
+}
+try {
+  csvRecords = csvRows().map(fromCsvRow);
+} catch (error) {
+  die(`Could not read ${CSV_PATH}: ${error.message}`);
+}
 let sqlRecords;
 let d1Records;
 try {
-  sqlRecords = sqlRows();
+  sqlRecords = sqlRows().map(fromDbRow);
 } catch (error) {
   die(`SQL verification failed: ${error.message}`);
 }
 try {
-  d1Records = d1Rows(target);
+  d1Records = d1Rows(target).map(fromDbRow);
 } catch (error) {
   die(`Database verification failed (${target.label}): ${error.message}`);
 }
 
 const sources = [
-  ["JSON", jsonRecords, digestRows(jsonRecords), counts(jsonRecords)],
-  ["CSV", csvRecords, digestRows(csvRecords), counts(csvRecords)],
-  ["SQL", sqlRecords, digestRows(sqlRecords), counts(sqlRecords)],
-  ["D1", d1Records, digestRows(d1Records), counts(d1Records)],
+  ["JSON", directoryDigest(jsonRecords), counts(jsonRecords)],
+  ["CSV", directoryDigest(csvRecords), counts(csvRecords)],
+  ["SQL", directoryDigest(sqlRecords), counts(sqlRecords)],
+  ["D1", directoryDigest(d1Records), counts(d1Records)],
 ];
 
-for (const [name, , digest, rows] of sources) {
+for (const [name, digest, rows] of sources) {
   console.log(`  ${name.padEnd(4)} ${format(rows)}  ${digest.slice(0, 16)}`);
 }
-const expected = sources[0][2];
-const disagree = sources.filter(([, , digest]) => digest !== expected);
+const expected = sources[0][1];
+const disagree = sources.filter(([, digest]) => digest !== expected);
 if (disagree.length) {
   die(
     `\nRow content differs: ${disagree
-      .map(([name, , digest]) => `${name} hashes ${digest.slice(0, 16)}`)
-      .join(", ")} but JSON hashes ${expected.slice(0, 16)}. Nothing was changed in the sources; ` +
-      "rebuild and reseed, then inspect what writes a different file.",
+      .map(([name, digest]) => `${name} hashes ${digest.slice(0, 16)}`)
+      .join(", ")} but JSON hashes ${expected.slice(0, 16)}. Inspect what writes a different file, ` +
+      "then rebuild and reseed.",
   );
 }
 console.log(`\nAll four sources hold the same ${jsonRecords.length.toLocaleString("en-US")} rows (${target.label}).`);

@@ -128,7 +128,7 @@ function main() {
   );
   console.log(`States in batch: ${states.join(", ")}`);
   console.log(`${eligible.length - batch.length} more eligible shops remain${STATE ? ` in ${STATE}` : ""}.`);
-  console.log(`Log: ${LOG_PATH}`);
+  if (!DRY_RUN) console.log(`Log: ${LOG_PATH}`);
   console.log("Send from a domain with SPF, DKIM and DMARC; include a postal address and an opt-out.");
 }
 

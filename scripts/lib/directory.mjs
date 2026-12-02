@@ -354,19 +354,46 @@ export function extractEmails(html, { limit = 20 } = {}) {
   return [...found];
 }
 
-/** Content hash over the fields outreach depends on; row order does not matter. */
+// Every column the directory exports. The digest is a parity check between the
+// four artefacts, so it must cover all of them rather than the fields outreach reads.
+const DIGEST_FIELDS = [
+  "id",
+  "name",
+  "city",
+  "state",
+  "postcode",
+  "street",
+  "unit",
+  "lat",
+  "lon",
+  "website",
+  "phone",
+  "email",
+  "instagram",
+  "facebook",
+  "openingHours",
+  "isIndie",
+  "brand",
+  "sourceUrl",
+  "checkedAt",
+];
+
+/** Content hash over every exported column; row order does not matter. */
 export function directoryDigest(records) {
   const lines = records
-    .map((record) =>
-      [
-        record.id ?? "",
-        record.email ?? "",
-        record.website ?? "",
-        record.phone ?? "",
-        record.name ?? "",
-        Number(record.is_indie ?? record.isIndie ?? 0) ? 1 : 0,
-      ].join("\t"),
-    )
+    .map((record) => {
+      const values = DIGEST_FIELDS.map((field) => {
+        const raw = record[field];
+        if (raw === null || raw === undefined || raw === "") return "";
+        if (field === "lat" || field === "lon") {
+          const value = Number(raw);
+          return Number.isFinite(value) ? value : "";
+        }
+        if (field === "isIndie") return Number(raw) ? 1 : 0;
+        return String(raw);
+      });
+      return JSON.stringify(values);
+    })
     .sort();
   return createHash("sha256").update(lines.join("\n")).digest("hex");
 }
