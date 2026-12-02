@@ -121,9 +121,25 @@ function loadRecords() {
   }
   const files = readdirSync(IN_DIR)
     .filter((file) => /^US-(ALL|[A-Z]{2})\.json$/.test(file))
-    .sort();
+    // State files first: their state code is authoritative. US-ALL is the
+    // fallback for anything the state harvest did not cover.
+    .sort((a, b) => {
+      if (a === "US-ALL.json") return 1;
+      if (b === "US-ALL.json") return -1;
+      return a.localeCompare(b);
+    });
   if (!files.length) {
     throw new Error(`No harvest files in ${IN_DIR}. Run: node scripts/fetch-bookstores.mjs`);
+  }
+  // One or two state files are a pilot, not a national harvest. On a fresh
+  // checkout there is no previous row count to compare against, so check scope.
+  if (!allowShrink && !existsSync(`${IN_DIR}/US-ALL.json`) && files.length < 10) {
+    throw new Error(
+      `Refusing to build a national directory from ${files.length} state file${
+        files.length === 1 ? "" : "s"
+      } without US-ALL.json. Run the US-wide harvest, fetch the full set with --states, ` +
+        "or pass --allow-shrink for a deliberate subset.",
+    );
   }
   const byId = new Map();
   const osmTimestamps = {};

@@ -67,6 +67,13 @@ const concurrency = flag("concurrency");
 const delay = flag("delay");
 const allowShrink = has("allow-shrink");
 if (dbPath === true) die("--db needs a path, for example --db=data/directory.sqlite.");
+for (const [name, value] of [
+  ["limit", limit],
+  ["concurrency", concurrency],
+  ["delay", delay],
+]) {
+  if (value === true) die(`--${name} needs a number.`);
+}
 
 // node:sqlite ships with Node 22.5+; the sqlite3 CLI is only a fallback.
 let DatabaseSync = null;

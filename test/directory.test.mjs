@@ -154,6 +154,17 @@ test("finds same-host contact pages and ignores unrelated links", () => {
   ]);
 });
 
+test("finds contact pages across www and apex hosts", () => {
+  assert.deepEqual(
+    findContactLinks('<a href="https://shop.example/contact">Contact</a>', "https://www.shop.example/"),
+    ["https://shop.example/contact"],
+  );
+  assert.deepEqual(
+    findContactLinks('<a href="https://www.shop.example/about">About</a>', "https://shop.example/"),
+    ["https://www.shop.example/about"],
+  );
+});
+
 test("honours robots.txt allow and disallow rules with crawl delay", () => {
   const robots = [
     "User-agent: *",
@@ -236,6 +247,7 @@ test("rejects template and vendor email addresses", () => {
   assert.equal(isUsableEmail("hi@mystore.com"), false);
   assert.equal(isUsableEmail("team@latofonts.com"), false);
   assert.equal(isUsableEmail("info@bookshop.com"), true);
+  assert.equal(isUsableEmail("info@googlemail.com"), true);
   assert.equal(isUsableEmail("not-an-email"), false);
   assert.equal(isUsableEmail(null), false);
 });

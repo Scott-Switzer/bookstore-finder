@@ -135,7 +135,7 @@ async function fetchText(url, attempt = 1) {
       await response.body?.cancel();
       throw new Error(`HTTP ${response.status}`);
     }
-    return readCapped(response);
+    return { text: await readCapped(response), url: current };
   }
   throw new Error("too many redirects");
 }
@@ -155,7 +155,7 @@ async function robotsFor(origin) {
   }
   const { crawlDelay } = robotsAllows(text, "/", UA);
   if (crawlDelay) hostDelays.set(new URL(origin).hostname, crawlDelay);
-  const entry = { text, fetchedAt: Date.now(), crawlDelay };
+      const entry = { text, crawlDelay };
   robotsCache.set(origin, entry);
   return entry;
 }
@@ -202,25 +202,27 @@ async function enrichOne(record) {
       return result;
     }
 
+    // Resolve contact links against the page we actually landed on: an apex ->
+    // www redirect otherwise makes every same-site link look cross-host.
     const home = await fetchText(base.toString());
-    pages.push(base.toString());
-    emails.push(...extractEmails(home));
-    const socials = extractSocials(home);
+    pages.push(home.url);
+    emails.push(...extractEmails(home.text));
+    const socials = extractSocials(home.text);
     socials.instagram.forEach((url) => instagram.add(url));
     socials.facebook.forEach((url) => facebook.add(url));
 
-    for (const link of findContactLinks(home, base.toString(), { limit: MAX_PAGES - 1 })) {
+    for (const link of findContactLinks(home.text, home.url, { limit: MAX_PAGES - 1 })) {
       const rules = await allowed(link);
       if (!rules.allowed) continue;
       const page = await fetchText(link);
-      pages.push(link);
-      emails.push(...extractEmails(page));
-      const socialsInner = extractSocials(page);
+      pages.push(page.url);
+      emails.push(...extractEmails(page.text));
+      const socialsInner = extractSocials(page.text);
       socialsInner.instagram.forEach((url) => instagram.add(url));
       socialsInner.facebook.forEach((url) => facebook.add(url));
     }
 
-    const best = pickBestEmail([...new Set(emails)], base.hostname);
+    const best = pickBestEmail([...new Set(emails)], new URL(home.url).hostname);
     if (best) {
       result.email = best;
       result.emailSource = pages.length > 1 ? "contact-page" : "homepage";

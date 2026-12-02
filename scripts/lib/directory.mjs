@@ -316,7 +316,6 @@ const BAD_DOMAINS = [
   "squarespace.com",
   "godaddy.com",
   "cloudflare.com",
-  "googlemail.com",
 ];
 const PREFERRED_PREFIXES = [
   "info",
@@ -466,6 +465,8 @@ export function extractSocials(html, { limit = 10 } = {}) {
 export function findContactLinks(html, baseUrl, { limit = 3 } = {}) {
   if (!html) return [];
   const base = new URL(baseUrl);
+  // Treat www and the apex as one site; either can be the canonical host.
+  const bareHost = (hostname) => String(hostname).replace(/^www\./i, "").toLowerCase();
   const scored = new Map();
   for (const match of String(html).matchAll(/<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]{0,120}?)<\/a>/gi)) {
     const href = match[1];
@@ -476,7 +477,7 @@ export function findContactLinks(html, baseUrl, { limit = 3 } = {}) {
     } catch {
       continue;
     }
-    if (url.hostname !== base.hostname) continue;
+    if (bareHost(url.hostname) !== bareHost(base.hostname)) continue;
     if (!/^https?:$/.test(url.protocol)) continue;
     const path = url.pathname.toLowerCase();
     if (/\.(pdf|jpe?g|png|gif|zip|mp4|ics|xml|rss|json|csv)$/i.test(path)) continue;
