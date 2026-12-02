@@ -1,0 +1,64 @@
+# Data sources
+
+## National bookstore directory (`data/osm-us/`, generated)
+
+A source-specific pipeline that builds a US bookstore directory for partnership outreach.
+It is separate from the three-city storefront seed, which the application pull request owns.
+
+```bash
+node scripts/fetch-bookstores.mjs               # one US-wide Overpass query; resumable
+node scripts/fetch-bookstores.mjs --states      # one query per state (authoritative state, slower)
+node scripts/fetch-bookstores.mjs --states --only=NY,CA
+node scripts/build-directory.mjs                # normalise + dedupe + report
+node scripts/directory-sync.mjs                 # one command: rebuild, enrich, reseed, verify
+node scripts/directory-sync.mjs --skip-enrich    # rebuild and reseed without crawling
+node scripts/enrich-contacts.mjs --limit=50      # one enrichment pass only (resumable)
+node scripts/outreach-batch.mjs --limit=25       # next batch, appended to the suppression log
+```
+
+- `scripts/fetch-bookstores.mjs` queries Overpass for the whole US and writes
+  `data/osm-us/US-ALL.json`, or with `--states` once per state area into `US-XX.json`. It sends
+  one request at a time, waits between requests, retries with backoff and skips work already on
+  disk, so re-running the same command fills gaps.
+- `data/us-states.geojson` holds the 50 states, DC and the five territories from the US Census
+  TIGERweb state boundaries (public domain, simplified to about 0.004°), used only to infer a
+  state for shops whose OSM address omits it. `addr:state` always wins when present.
+- `scripts/build-directory.mjs` reads the harvest, normalises names, addresses and contact
+  fields, merges same-name listings within 150 m, flags chains (`brand` tag or name list) and
+  writes `us-bookstores.json`, `.csv`, `.sql` and `us-bookstores-report.md`. The SQL starts by
+  deleting the table's rows, so reloading it replaces the directory instead of duplicating it.
+- `scripts/enrich-contacts.mjs` reads each shop's own website for public business contact
+  details: `robots.txt` and `Crawl-delay` are honoured, 429/503 are retried with backoff, at
+  most three pages per shop, responses capped at 600 KB, and requests are spaced per host.
+  Output includes `us-bookstores-outreach.csv`, and progress is stored as `enrichedAt` so it
+  resumes where it stopped.
+- `scripts/directory-sync.mjs` is the single command: build, enrich, rebuild, reseed and then
+  verify that JSON, CSV, SQL and the database all report the same rows, indie count and email
+  count, exiting non-zero if they do not. `--verify-only` re-checks without crawling, and
+  `--remote` seeds the remote database (which needs the application backend's Wrangler config).
+- `scripts/outreach-batch.mjs` picks indie shops that have an email, writes
+  `data/outreach-batch.csv` and appends them to `data/outreach-log.csv`, which acts as the
+  suppression list: a logged id or email is never selected again, whatever its status. Update
+  the status column as replies, bounces and unsubscribes come in.
+
+This is OSM's coverage, not a census of every US bookshop: stores missing from OSM, association
+members that are not mapped, and shops not tagged `shop=books` are absent. The ABA member
+directory and Overture Maps Places are the next free sources for gap-filling.
+
+The data lands in the `bookstore_directory` table (`migrations/0005_bookstore_directory.sql`).
+`directory-sync` seeds it through Wrangler when this checkout has the application backend's
+config, and otherwise applies the migration and SQL to the local D1 file directly.
+
+**Licensing and sources.** OSM data is ODbL 1.0: attribution is required everywhere it is shown,
+and a published derivative database must also be ODbL. Overture Maps Places is CDLA Permissive
+2.0 and carries `websites`, `phones`, `emails` and `socials`; it can fill coverage gaps, but
+joining it to OSM data can still make the combined database an ODbL derivative. Do not scrape
+Google Maps or Yelp — their terms prohibit exporting place data — and do not email shops from a
+list you did not build or verify.
+
+**Outreach.** US commercial email must follow CAN-SPAM: accurate headers, a real postal address,
+clear identification as an advertisement unless the recipient gave prior affirmative consent,
+and a working opt-out honoured within 10 business days. The statutory maximum is $53,088 per
+email and is adjusted annually. Use only contact details a business publishes for enquiries and
+avoid bought lists. Send from a domain you own with SPF, DKIM and DMARC set up, start with
+batches of 20–30, and never import the CSV into a shared mailing list.

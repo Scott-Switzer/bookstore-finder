@@ -1,0 +1,235 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  csvEscape,
+  extractEmails,
+  extractSocials,
+  findContactLinks,
+  haversineMeters,
+  isChain,
+  loadStateShapes,
+  mergeDuplicates,
+  normalizeName,
+  normalizeState,
+  normalizeUrl,
+  parseAddress,
+  pickBestEmail,
+  robotsAllows,
+  sqlValue,
+  stateForPoint,
+  toCsv,
+} from "../scripts/lib/directory.mjs";
+
+test("normalises US state names, codes and common abbreviations", () => {
+  assert.equal(normalizeState("California"), "CA");
+  assert.equal(normalizeState("calif."), "CA");
+  assert.equal(normalizeState("ny"), "NY");
+  assert.equal(normalizeState("N.Y."), "NY");
+  assert.equal(normalizeState("District of Columbia"), "DC");
+  assert.equal(normalizeState("Ontario"), null);
+  assert.equal(normalizeState(""), null);
+  assert.equal(normalizeState(undefined), null);
+});
+
+test("splits OSM address tags", () => {
+  assert.deepEqual(
+    parseAddress({
+      "addr:housenumber": "42",
+      "addr:street": "Main Street",
+      "addr:unit": "2B",
+      "addr:city": "Brooklyn",
+      "addr:state": "New York",
+      "addr:postcode": "11201",
+    }),
+    {
+      street: "42 Main Street",
+      unit: "2B",
+      city: "Brooklyn",
+      state: "NY",
+      postcode: "11201",
+    },
+  );
+  assert.deepEqual(parseAddress({}), {
+    street: null,
+    unit: null,
+    city: null,
+    state: null,
+    postcode: null,
+  });
+});
+
+test("flags chains by brand tag or known name", () => {
+  assert.equal(isChain({ brand: "Barnes & Noble" }, "Barnes & Noble"), true);
+  assert.equal(isChain({}, "Barnes & Noble #2214"), true);
+  assert.equal(isChain({}, "Half Price Books"), true);
+  assert.equal(isChain({ "brand:wikidata": "Q123" }, "Corner Books"), true);
+  assert.equal(isChain({}, "Brookline Booksmith"), false);
+});
+
+test("normalises names for duplicate grouping", () => {
+  assert.equal(normalizeName("The Corner Bookstore!"), "corner bookstore");
+  assert.equal(normalizeName("Books & Company"), "books and company");
+  assert.equal(normalizeName("  "), "");
+});
+
+test("merges same-name listings only when they are close together", () => {
+  const base = {
+    city: "Portland",
+    state: "OR",
+    street: null,
+    unit: null,
+    postcode: null,
+    phone: null,
+    email: null,
+    instagram: null,
+    facebook: null,
+    openingHours: null,
+    website: null,
+    checkedAt: null,
+  };
+  const a = { ...base, id: "osm-node-1", name: "Cedar Books", lat: 45.52, lon: -122.68, website: "https://cedar.example" };
+  const b = { ...base, id: "osm-way-2", name: "Cedar Books", lat: 45.5204, lon: -122.68, email: "hi@cedar.example" };
+  const c = { ...base, id: "osm-node-3", name: "Cedar Books", lat: 45.62, lon: -122.68 };
+
+  const { records, mergedCount } = mergeDuplicates([a, b, c], { meters: 150 });
+  assert.equal(records.length, 2);
+  assert.equal(mergedCount, 1);
+
+  const merged = records.find((record) => record.mergedCount === 2);
+  assert.equal(merged.website, "https://cedar.example");
+  assert.equal(merged.email, "hi@cedar.example");
+  assert.equal(merged.lat, 45.52);
+  assert.deepEqual(merged.mergedIds, ["osm-way-2"]);
+  assert.ok(records.some((record) => record.id === "osm-node-3" && !record.mergedCount));
+});
+
+test("extracts business emails and discards asset and placeholder addresses", () => {
+  const html = `
+    <a href="mailto:info@shop.example">Email us</a>
+    <p>events@shop.example</p>
+    <img src="logo@2x.png">
+    <p>abc123@sentry.io</p>
+    <p>hello@example.com</p>
+    <p>INFO@SHOP.EXAMPLE</p>
+  `;
+  assert.deepEqual(extractEmails(html).sort(), ["events@shop.example", "info@shop.example"]);
+});
+
+test("prefers a same-domain inbox over a personal address", () => {
+  assert.equal(
+    pickBestEmail(["owner@gmail.example", "info@shop.example"], "shop.example"),
+    "info@shop.example",
+  );
+  assert.equal(pickBestEmail(["noreply@shop.example", "hello@shop.example"], "shop.example"), "hello@shop.example");
+});
+
+test("extracts social profiles without share links", () => {
+  const html = `
+    <a href="https://www.instagram.com/cedarbooks/?igsh=abc">IG</a>
+    <a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fcedar.example">Share</a>
+    <a href="https://www.facebook.com/cedarbooks">FB</a>
+  `;
+  assert.deepEqual(extractSocials(html), {
+    instagram: ["https://www.instagram.com/cedarbooks"],
+    facebook: ["https://www.facebook.com/cedarbooks"],
+  });
+});
+
+test("finds same-host contact pages and ignores unrelated links", () => {
+  const html = `
+    <a href="/contact">Contact us</a>
+    <a href="https://other.example/contact">Elsewhere</a>
+    <a href="/about">About the shop</a>
+    <a href="/blog">Blog</a>
+    <a href="/events.ics">Calendar</a>
+  `;
+  assert.deepEqual(findContactLinks(html, "https://cedar.example/"), [
+    "https://cedar.example/contact",
+    "https://cedar.example/about",
+  ]);
+});
+
+test("honours robots.txt allow and disallow rules with crawl delay", () => {
+  const robots = [
+    "User-agent: *",
+    "Disallow: /admin",
+    "Allow: /admin/public",
+    "Crawl-delay: 2",
+  ].join("\n");
+  assert.equal(robotsAllows(robots, "/admin/private").allowed, false);
+  assert.equal(robotsAllows(robots, "/admin/public/notice").allowed, true);
+  assert.equal(robotsAllows(robots, "/books").allowed, true);
+  assert.equal(robotsAllows(robots, "/books").crawlDelay, 2);
+});
+
+test("prefers a specific user-agent group over the wildcard", () => {
+  const robots = ["User-agent: bookloop", "Disallow: /", "", "User-agent: *", "Allow: /"].join("\n");
+  assert.equal(robotsAllows(robots, "/shop", "bookloop/0.3").allowed, false);
+  assert.equal(robotsAllows(robots, "/shop", "otherbot").allowed, true);
+});
+
+test("escapes CSV fields and builds a header row", () => {
+  assert.equal(csvEscape('Books, Inc. "The"'), '"Books, Inc. ""The"""');
+  const csv = toCsv(
+    [
+      { name: "Cedar Books", city: "Portland" },
+      { name: "A, B & C", city: "New\nYork" },
+    ],
+    [
+      { key: "name", label: "name" },
+      { key: "city", label: "city" },
+    ],
+  );
+  assert.equal(csv, 'name,city\r\nCedar Books,Portland\r\n"A, B & C","New\nYork"\r\n');
+});
+
+test("normalises websites and rejects non-http values", () => {
+  assert.equal(normalizeUrl("cedar.example"), "https://cedar.example");
+  assert.equal(normalizeUrl("https://cedar.example/"), "https://cedar.example");
+  assert.equal(normalizeUrl("mailto:hi@cedar.example"), null);
+  assert.equal(normalizeUrl(""), null);
+});
+
+test("computes distances for duplicate detection", () => {
+  assert.equal(haversineMeters({ lat: 45.52, lon: -122.68 }, { lat: 45.52, lon: -122.68 }), 0);
+  const oneDegree = haversineMeters({ lat: 0, lon: 0 }, { lat: 1, lon: 0 });
+  assert.ok(oneDegree > 111_000 && oneDegree < 111_400, `unexpected ${oneDegree}`);
+});
+
+test("infers a state from coordinates inside simplified boundaries", () => {
+  const square = (name, [minLon, minLat, maxLon, maxLat]) => ({
+    type: "Feature",
+    properties: { name },
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [
+          [minLon, minLat],
+          [maxLon, minLat],
+          [maxLon, maxLat],
+          [minLon, maxLat],
+          [minLon, minLat],
+        ],
+      ],
+    },
+  });
+  const shapes = loadStateShapes({
+    type: "FeatureCollection",
+    features: [
+      square("New York", [-80, 40, -72, 45]),
+      square("New Jersey", [-76, 38.5, -73.5, 40]),
+    ],
+  });
+  assert.equal(shapes.length, 2);
+  assert.equal(stateForPoint(40.7, -74, shapes), "NY");
+  assert.equal(stateForPoint(39.5, -74.5, shapes), "NJ");
+  assert.equal(stateForPoint(30, -74, shapes), null);
+  assert.equal(stateForPoint(40.7, -74, []), null);
+});
+
+test("quotes SQL literals safely", () => {
+  assert.equal(sqlValue("O'Hara Books"), "'O''Hara Books'");
+  assert.equal(sqlValue(null), "NULL");
+  assert.equal(sqlValue(42.5), "42.5");
+  assert.equal(sqlValue(1), "1");
+});

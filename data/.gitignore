@@ -1,0 +1,13 @@
+# Generated national-directory artefacts. The harvest, enrichment progress and
+# outreach logs persist locally but are rebuilt from their sources, so they are not
+# committed. data/us-states.geojson is the only input here that is committed.
+osm-us/
+osm-raw.json
+seed.sql
+us-bookstores.json
+us-bookstores.csv
+us-bookstores.sql
+us-bookstores-report.md
+us-bookstores-outreach.csv
+outreach-batch.csv
+outreach-log.csv

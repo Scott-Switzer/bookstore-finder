@@ -67,3 +67,16 @@ The separate `events.html` page already demonstrates city and date filtering wit
 4. Connect the existing vibe-category tabs and filters to curated tags.
 5. Connect the events page to verified city-specific events, then automate refresh and expiry once the source workflow is reliable.
 6. If the project grows beyond a static prototype, move imports and scheduled refreshes to a small backend with caching, monitoring, and an editorial review process.
+
+## National bookstore directory
+
+A separate, source-specific pipeline builds a US-wide bookstore directory for partnership outreach. It is documented in `data/README.md`:
+
+```bash
+node scripts/fetch-bookstores.mjs    # harvest shop=books from OpenStreetMap
+node scripts/build-directory.mjs     # normalise, dedupe, classify and report
+node scripts/directory-sync.mjs      # one command: rebuild, enrich, reseed, verify
+node scripts/outreach-batch.mjs      # next outreach batch, with a suppression log
+```
+
+`directory-sync` exits non-zero when JSON, CSV, SQL and the database disagree. The harvest is OpenStreetMap's coverage (ODbL 1.0: attribution is required, and a published derived database stays ODbL), not a census of every US bookstore. The rows land in `bookstore_directory` (`migrations/0005_bookstore_directory.sql`), which is loaded through `directory-sync` once the application backend and its D1 binding are checked out.

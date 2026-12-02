@@ -1,0 +1,278 @@
+#!/usr/bin/env node
+// Enrich the national directory from each bookshop's own website.
+//
+// Only public business contact pages are read, robots.txt is honoured, requests
+// are rate limited, and body size is capped. This is the stage that produces the
+// email list for partnership outreach; OSM itself carries an email for only a
+// small share of shops.
+//
+//   node scripts/enrich-contacts.mjs --limit=50
+//   node scripts/enrich-contacts.mjs --state=NY --limit=100
+//   node scripts/enrich-contacts.mjs --force          # redo every shop, including checked ones
+//
+// Writes data/us-bookstores.json, .csv and data/us-bookstores-outreach.csv.
+
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  extractEmails,
+  extractSocials,
+  findContactLinks,
+  pickBestEmail,
+  robotsAllows,
+  toCsv,
+} from "./lib/directory.mjs";
+
+const JSON_PATH = "data/us-bookstores.json";
+const CSV_PATH = "data/us-bookstores.csv";
+const OUTREACH_PATH = "data/us-bookstores-outreach.csv";
+const UA =
+  "bookloop/0.3 (independent bookstore directory; +https://github.com/purvab12/bookstore-finder)";
+const MAX_BYTES = 600_000;
+
+const args = process.argv.slice(2);
+const flag = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
+const has = (name) => args.includes(`--${name}`);
+const LIMIT = Number(flag("limit") || 0);
+const STATE = flag("state")?.toUpperCase();
+const FORCE = has("force");
+const DELAY = Math.max(250, Number(flag("delay") || 900));
+const CONCURRENCY = Math.max(1, Math.min(8, Number(flag("concurrency") || 4)));
+const MAX_PAGES = Math.max(1, Math.min(4, Number(flag("pages") || 3)));
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const robotsCache = new Map();
+const hostNextSlot = new Map();
+const hostDelays = new Map();
+
+async function waitForHost(host, extraDelay = 0) {
+  const now = Date.now();
+  const next = hostNextSlot.get(host) || 0;
+  if (next > now) await sleep(next - now);
+  const crawlDelay = (hostDelays.get(host) || 0) * 1000;
+  hostNextSlot.set(host, Date.now() + Math.max(DELAY, crawlDelay) + extraDelay);
+}
+
+async function fetchText(url, attempt = 1) {
+  await waitForHost(new URL(url).hostname);
+  const response = await fetch(url, {
+    redirect: "follow",
+    headers: {
+      "user-agent": UA,
+      accept: "text/html,application/xhtml+xml",
+      "accept-language": "en-US,en;q=0.9",
+    },
+    signal: AbortSignal.timeout(12_000),
+  });
+  if ((response.status === 429 || response.status === 503) && attempt < 3) {
+    const retryAfter = Number(response.headers.get("retry-after")) || attempt * 3;
+    await sleep(Math.min(retryAfter, 30) * 1000);
+    return fetchText(url, attempt + 1);
+  }
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const type = response.headers.get("content-type") || "";
+  if (!/text\/html|application\/xhtml/i.test(type)) throw new Error(`not html (${type.slice(0, 40)})`);
+  const text = await response.text();
+  return text.slice(0, MAX_BYTES);
+}
+
+async function robotsFor(origin) {
+  if (robotsCache.has(origin)) return robotsCache.get(origin);
+  let text = "";
+  try {
+    await waitForHost(new URL(origin).hostname);
+    const response = await fetch(`${origin}/robots.txt`, {
+      headers: { "user-agent": UA },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.ok) text = (await response.text()).slice(0, 100_000);
+  } catch {
+    // No robots.txt (or unreachable): crawling the public site is allowed.
+  }
+  const { crawlDelay } = robotsAllows(text, "/", UA);
+  if (crawlDelay) hostDelays.set(new URL(origin).hostname, crawlDelay);
+  const entry = { text, fetchedAt: Date.now(), crawlDelay };
+  robotsCache.set(origin, entry);
+  return entry;
+}
+
+async function allowed(url) {
+  const parsed = new URL(url);
+  const { text } = await robotsFor(parsed.origin);
+  const result = robotsAllows(text, `${parsed.pathname}${parsed.search}`, UA);
+  return result;
+}
+
+async function enrichOne(record) {
+  const result = { ...record };
+  if (!record.website) {
+    result.enrichmentStatus = "no-website";
+    return result;
+  }
+  if (record.email && !FORCE) {
+    result.enrichmentStatus = "already-had-email";
+    return result;
+  }
+
+  let base;
+  try {
+    base = new URL(record.website);
+  } catch {
+    result.enrichmentStatus = "bad-website";
+    return result;
+  }
+
+  const emails = [];
+  const instagram = new Set();
+  const facebook = new Set();
+  const pages = [];
+  try {
+    const rootRules = await allowed(base.toString());
+    if (!rootRules.allowed) {
+      result.enrichmentStatus = "robots";
+      return result;
+    }
+
+    const home = await fetchText(base.toString());
+    pages.push(base.toString());
+    emails.push(...extractEmails(home));
+    const socials = extractSocials(home);
+    socials.instagram.forEach((url) => instagram.add(url));
+    socials.facebook.forEach((url) => facebook.add(url));
+
+    for (const link of findContactLinks(home, base.toString(), { limit: MAX_PAGES - 1 })) {
+      const rules = await allowed(link);
+      if (!rules.allowed) continue;
+      const page = await fetchText(link);
+      pages.push(link);
+      emails.push(...extractEmails(page));
+      const socialsInner = extractSocials(page);
+      socialsInner.instagram.forEach((url) => instagram.add(url));
+      socialsInner.facebook.forEach((url) => facebook.add(url));
+    }
+
+    const best = pickBestEmail([...new Set(emails)], base.hostname);
+    if (best) {
+      result.email = best;
+      result.emailSource = pages.length > 1 ? "contact-page" : "homepage";
+      result.enrichmentStatus = "email-found";
+    } else {
+      result.enrichmentStatus = "no-email";
+    }
+    if (instagram.size) result.instagram = [...instagram][0];
+    if (facebook.size) result.facebook = [...facebook][0];
+    result.contactPage = pages[1] || null;
+    result.enrichedAt = new Date().toISOString();
+    return result;
+  } catch (error) {
+    result.enrichmentStatus = `error:${String(error.message).slice(0, 40)}`;
+    result.enrichedAt = new Date().toISOString();
+    return result;
+  }
+}
+
+const CSV_COLUMNS = [
+  ["id", "id"],
+  ["name", "name"],
+  ["city", "city"],
+  ["state", "state"],
+  ["postcode", "postcode"],
+  ["street", "street"],
+  ["unit", "unit"],
+  ["lat", "lat"],
+  ["lon", "lon"],
+  ["website", "website"],
+  ["phone", "phone"],
+  ["email", "email"],
+  ["instagram", "instagram"],
+  ["facebook", "facebook"],
+  ["openingHours", "opening_hours"],
+  ["isIndie", "is_indie"],
+  ["brand", "brand"],
+  ["sourceUrl", "source_url"],
+  ["checkedAt", "checked_at"],
+].map(([key, label]) => ({ key, label }));
+
+const OUTREACH_COLUMNS = [
+  ["name", "name"],
+  ["city", "city"],
+  ["state", "state"],
+  ["email", "email"],
+  ["website", "website"],
+  ["phone", "phone"],
+  ["instagram", "instagram"],
+  ["id", "source_id"],
+  ["sourceUrl", "source_url"],
+].map(([key, label]) => ({ key, label }));
+
+function save(records) {
+  writeFileSync(JSON_PATH, `${JSON.stringify(records, null, 2)}\n`);
+  writeFileSync(CSV_PATH, toCsv(records, CSV_COLUMNS));
+  const outreach = records
+    .filter((record) => record.email && record.isIndie === 1)
+    .sort(
+      (a, b) =>
+        String(a.state || "").localeCompare(String(b.state || "")) ||
+        String(a.city || "").localeCompare(String(b.city || "")) ||
+        a.name.localeCompare(b.name),
+    );
+  writeFileSync(OUTREACH_PATH, toCsv(outreach, OUTREACH_COLUMNS));
+  return outreach.length;
+}
+
+async function main() {
+  if (!existsSync(JSON_PATH)) {
+    throw new Error(`Missing ${JSON_PATH}. Run: npm run directory:build`);
+  }
+  const all = JSON.parse(readFileSync(JSON_PATH, "utf8"));
+  let targets = all.filter((record) => record.website);
+  if (STATE) targets = targets.filter((record) => record.state === STATE);
+  // Resume: skip shops already checked in an earlier pass, not just those that
+  // produced an email, so an interrupted crawl does not re-fetch the failures.
+  if (!FORCE) targets = targets.filter((record) => !record.email && !record.enrichedAt);
+  if (LIMIT) targets = targets.slice(0, LIMIT);
+
+  console.log(
+    `Enriching ${targets.length} shops (concurrency ${CONCURRENCY}, ${DELAY}ms between requests per host)`,
+  );
+
+  const byId = new Map(all.map((record) => [record.id, record]));
+  let done = 0;
+  let emails = 0;
+  let socials = 0;
+  let skipped = 0;
+  const statuses = {};
+
+  const queue = [...targets];
+  async function worker() {
+    while (queue.length) {
+      const record = queue.shift();
+      const enriched = await enrichOne(record);
+      byId.set(record.id, enriched);
+      done += 1;
+      const status = enriched.enrichmentStatus || "unknown";
+      statuses[status] = (statuses[status] || 0) + 1;
+      if (status === "email-found") emails += 1;
+      if (enriched.instagram || enriched.facebook) socials += 1;
+      if (status === "robots" || status.startsWith("no-website") || status === "bad-website") skipped += 1;
+      if (done % 10 === 0 || done === targets.length) {
+        const snapshot = [...byId.values()];
+        const outreachCount = save(snapshot);
+        console.log(
+          `  ${done}/${targets.length} | emails ${emails} | socials ${socials} | skipped ${skipped} | outreach rows ${outreachCount}`,
+        );
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
+  const final = [...byId.values()];
+  const outreachCount = save(final);
+  console.log(`\nDone: ${done} checked, ${emails} new emails, ${socials} with socials`);
+  console.log(`Statuses: ${JSON.stringify(statuses)}`);
+  console.log(`Wrote ${JSON_PATH}, ${CSV_PATH}, ${OUTREACH_PATH} (${outreachCount} outreach rows)`);
+}
+
+main().catch((error) => {
+  console.error(error.stack || error);
+  process.exit(1);
+});
