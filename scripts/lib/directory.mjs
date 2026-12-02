@@ -367,6 +367,8 @@ export function extractEmails(html, { limit = 20 } = {}) {
 // and the digest, so a new field cannot reach one artefact and miss another.
 export const EXPORTED_FIELDS = [
   { key: "id", column: "id" },
+  { key: "osmType", column: "osm_type" },
+  { key: "osmId", column: "osm_id" },
   { key: "name", column: "name" },
   { key: "city", column: "city" },
   { key: "state", column: "state" },
@@ -383,6 +385,8 @@ export const EXPORTED_FIELDS = [
   { key: "openingHours", column: "opening_hours" },
   { key: "isIndie", column: "is_indie" },
   { key: "brand", column: "brand" },
+  { key: "description", column: "description" },
+  { key: "source", column: "source" },
   { key: "sourceUrl", column: "source_url" },
   { key: "checkedAt", column: "checked_at" },
   { key: "enrichedAt", column: "enriched_at" },

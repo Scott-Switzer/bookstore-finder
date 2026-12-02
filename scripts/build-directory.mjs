@@ -131,9 +131,10 @@ function loadRecords() {
   if (!files.length) {
     throw new Error(`No harvest files in ${IN_DIR}. Run: node scripts/fetch-bookstores.mjs`);
   }
-  // One or two state files are a pilot, not a national harvest. On a fresh
+  // Fewer than 51 state files is a pilot, not a national harvest. On a fresh
   // checkout there is no previous row count to compare against, so check scope.
-  if (!allowShrink && !existsSync(`${IN_DIR}/US-ALL.json`) && files.length < 10) {
+  const MIN_STATE_FILES = 51;
+  if (!allowShrink && !existsSync(`${IN_DIR}/US-ALL.json`) && files.length < MIN_STATE_FILES) {
     throw new Error(
       `Refusing to build a national directory from ${files.length} state file${
         files.length === 1 ? "" : "s"

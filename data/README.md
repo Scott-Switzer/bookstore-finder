@@ -16,6 +16,9 @@ node scripts/enrich-contacts.mjs --limit=50      # one enrichment pass only (res
 node scripts/outreach-batch.mjs --limit=25       # next batch, appended to the suppression log
 ```
 
+Flags accept both `--name=value` and `--name value`; a flag that needs a value is rejected
+rather than silently ignored.
+
 - `scripts/fetch-bookstores.mjs` queries Overpass for the whole US and writes
   `data/osm-us/US-ALL.json`, or with `--states` once per state or territory area into
   `US-XX.json`. It sends
@@ -41,8 +44,8 @@ node scripts/outreach-batch.mjs --limit=25       # next batch, appended to the s
   timeout, 429 and 5xx); a 403 or 404 stays checked unless `--force` is used.
 - `scripts/directory-sync.mjs` is the single command: build, enrich, rebuild, reseed and then
   hash every exported column of every row in JSON, CSV, SQL and the database and check the
-  report's totals and its full per-state table, exiting non-zero if any detail differs. Tests:
-  `node --test test/`. It refuses to build a national directory from a handful of state files
+  report's summary and its full per-state table, exiting non-zero if any detail differs. Tests:
+  `node --test test/`. It refuses to build a national directory from fewer than 51 state files
   without `US-ALL.json`, and refuses to replace a directory with a harvest that is more than 10%
   smaller, unless `--allow-shrink` is passed, so one leftover state file cannot wipe the rest. `--verify-only` re-checks without crawling; `--remote` seeds the remote
   database (needs the application backend's Wrangler config); `--db=<path>` chooses a specific

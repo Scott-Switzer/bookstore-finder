@@ -332,4 +332,7 @@ test("keeps the exported column list unique and covers contact freshness", () =>
   assert.equal(new Set(columns).size, columns.length);
   assert.ok(columns.includes("enriched_at"));
   assert.ok(columns.includes("email_source"));
+  assert.ok(columns.includes("description"));
+  assert.ok(columns.includes("source"));
+  assert.ok(columns.includes("osm_type"));
 });

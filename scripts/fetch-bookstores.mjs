@@ -28,12 +28,36 @@ const ENDPOINTS = [
 ].filter(Boolean);
 
 const args = process.argv.slice(2);
-const flag = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
+// Accept both --name=value and --name value; a bare flag returns true so the
+// caller can reject it instead of silently falling back to a full harvest.
+const flag = (name) => {
+  const inline = args.find((arg) => arg.startsWith(`--${name}=`));
+  if (inline !== undefined) return inline.slice(name.length + 3);
+  const index = args.indexOf(`--${name}`);
+  if (index === -1) return null;
+  const value = args[index + 1];
+  return value && !value.startsWith("--") ? value : true;
+};
 const has = (name) => args.includes(`--${name}`);
 const FORCE = has("force");
-const DELAY = Math.max(1000, Number(flag("delay") || 1500));
-const ONLY = flag("only")
-  ? new Set(flag("only").split(",").map((code) => code.trim().toUpperCase()))
+const rawDelay = flag("delay");
+if (rawDelay === true) {
+  console.error("--delay needs a number of milliseconds, at least 1000.");
+  process.exit(1);
+}
+const delayValue = Number(rawDelay ?? 1500);
+if (!Number.isFinite(delayValue) || delayValue < 1000) {
+  console.error("--delay must be a number of milliseconds, at least 1000.");
+  process.exit(1);
+}
+const DELAY = delayValue;
+const rawOnly = flag("only");
+if (rawOnly === true) {
+  console.error("--only needs a comma-separated list of state codes, for example --only=NY,CA.");
+  process.exit(1);
+}
+const ONLY = rawOnly
+  ? new Set(rawOnly.split(",").map((code) => code.trim().toUpperCase()))
   : null;
 if (ONLY) {
   const known = new Set(STATES.map((state) => state.code));
@@ -67,7 +91,9 @@ async function request(query, endpoint) {
       "user-agent": UA,
     },
     body: new URLSearchParams({ data: query }),
-    signal: AbortSignal.timeout(200_000),
+    // Above the query's 240 s timeout, so Overpass is not still working on a
+    // request the client has already abandoned and retried.
+    signal: AbortSignal.timeout(260_000),
   });
   const text = await response.text();
   if (!response.ok) {

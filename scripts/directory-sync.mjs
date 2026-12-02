@@ -261,8 +261,31 @@ function byStateCounts(records) {
   return map;
 }
 
-// The report's state table is part of the guarantee, not decoration. Parse it so
-// a hand-edited or stale row fails the run just like a changed CSV cell.
+// The report's summary and state table are part of the guarantee, not decoration.
+function reportSummary(report) {
+  const patterns = {
+    total: /Bookshops: \*\*(\d+)\*\* \(\d+ independent, \d+ chain\)/,
+    indie: /Bookshops: \*\*\d+\*\* \((\d+) independent, \d+ chain\)/,
+    chain: /Bookshops: \*\*\d+\*\* \(\d+ independent, (\d+) chain\)/,
+    website: /With a website: (\d+)/,
+    phone: /With a phone: (\d+)/,
+    email: /With an email[^:]*: (\d+)/,
+    verified: /Email verified on the shop's own site: (\d+)/,
+    social: /With a social profile[^:]*: (\d+)/,
+    reachable: /Reachable somehow[^:]*: (\d+)/,
+    hours: /With opening hours: (\d+)/,
+    merged: /Duplicate listings merged: (\d+)/,
+  };
+  const values = {};
+  for (const [key, pattern] of Object.entries(patterns)) {
+    const match = report.match(pattern);
+    if (!match) return null;
+    values[key] = Number(match[1]);
+  }
+  return values;
+}
+
+// A hand-edited or stale row fails the run just like a changed CSV cell.
 function reportStateRows(report) {
   const start = report.indexOf("## By state");
   if (start === -1) return null;
@@ -496,27 +519,39 @@ for (const [name, digest, rows] of sources) {
   console.log(`  ${name.padEnd(4)} ${format(rows)}  ${digest.slice(0, 16)}`);
 }
 const report = readFileSync(REPORT_PATH, "utf8");
-const reportTotal = report.match(/Bookshops: \*\*(\d+)\*\*/);
-const reportIndie = report.match(/\*\*\d+\*\* \((\d+) independent/);
-const reportEmails = report.match(/With an email[^:]*: (\d+)/);
-if (!reportTotal || !reportIndie || !reportEmails) {
-  die(`Could not read the totals from ${REPORT_PATH}; rebuild it.`);
-}
-const reportCounts = {
-  total: Number(reportTotal[1]),
-  indie: Number(reportIndie[1]),
-  emails: Number(reportEmails[1]),
+const summary = {
+  total: jsonRecords.length,
+  indie: jsonRecords.filter((record) => Number(record.isIndie) === 1).length,
+  chain: jsonRecords.filter((record) => Number(record.isIndie) !== 1).length,
+  website: jsonRecords.filter((record) => record.website).length,
+  phone: jsonRecords.filter((record) => record.phone).length,
+  email: jsonRecords.filter((record) => record.email).length,
+  verified: jsonRecords.filter((record) => record.emailSource).length,
+  social: jsonRecords.filter((record) => record.instagram || record.facebook).length,
+  reachable: jsonRecords.filter(
+    (record) => record.website || record.phone || record.email || record.instagram || record.facebook,
+  ).length,
+  hours: jsonRecords.filter((record) => record.openingHours).length,
+  merged: jsonRecords.reduce(
+    (sum, record) => sum + (Number(record.mergedCount) > 1 ? Number(record.mergedCount) - 1 : 0),
+    0,
+  ),
 };
-console.log(`  Report ${format(reportCounts)}`);
-if (
-  reportCounts.total !== sources[0][2].total ||
-  reportCounts.indie !== sources[0][2].indie ||
-  reportCounts.emails !== sources[0][2].emails
-) {
+const reportValues = reportSummary(report);
+if (!reportValues) {
+  die(`Could not read the summary from ${REPORT_PATH}; rebuild it.`);
+}
+console.log(
+  `  Report ${format({ total: summary.total, indie: summary.indie, emails: summary.email })}`,
+);
+const summaryMismatches = Object.entries(summary).filter(
+  ([key, value]) => reportValues[key] !== value,
+);
+if (summaryMismatches.length) {
   die(
-    `\nThe report's totals (${format(reportCounts)}) differ from the rows (${format(
-      sources[0][2],
-    )}); rebuild it.`,
+    `\nThe report values differ from the directory: ${summaryMismatches
+      .map(([key, value]) => `${key} (${reportValues[key]} vs ${value})`)
+      .join(", ")}. Rebuild it.`,
   );
 }
 const stateCounts = byStateCounts(jsonRecords);
@@ -555,18 +590,6 @@ for (const state of stateCounts.keys()) {
     die(`The report is missing ${state}. Rebuild it.`);
   }
 }
-const mergedCount = jsonRecords.reduce(
-  (sum, record) => sum + (Number(record.mergedCount) > 1 ? Number(record.mergedCount) - 1 : 0),
-  0,
-);
-const reportMerged = report.match(/Duplicate listings merged: (\d+)/);
-if (!reportMerged || Number(reportMerged[1]) !== mergedCount) {
-  die(
-    `The report's merged-listing count (${reportMerged ? reportMerged[1] : "missing"}) does not match ` +
-      `the directory (${mergedCount}). Rebuild it.`,
-  );
-}
-
 const expected = sources[0][1];
 const disagree = sources.filter(([, digest]) => digest !== expected);
 if (disagree.length) {
@@ -579,5 +602,5 @@ if (disagree.length) {
 }
 console.log(
   `\nAll four sources hold the same ${jsonRecords.length.toLocaleString("en-US")} rows (${target.label}), ` +
-    "and the report's totals match.",
+    "and the report's summary and state table match.",
 );

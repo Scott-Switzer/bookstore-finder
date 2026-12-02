@@ -34,19 +34,41 @@ const UA =
 const MAX_BYTES = 600_000;
 
 const args = process.argv.slice(2);
-const flag = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
+// Accept both --name=value and --name value; a bare flag returns true so the
+// caller can reject it instead of silently ignoring it.
+const flag = (name) => {
+  const inline = args.find((arg) => arg.startsWith(`--${name}=`));
+  if (inline !== undefined) return inline.slice(name.length + 3);
+  const index = args.indexOf(`--${name}`);
+  if (index === -1) return null;
+  const value = args[index + 1];
+  return value && !value.startsWith("--") ? value : true;
+};
 const has = (name) => args.includes(`--${name}`);
 const rawLimit = flag("limit");
+if (rawLimit === true) {
+  console.error("--limit needs a positive number of shops.");
+  process.exit(1);
+}
 const LIMIT = rawLimit ? Number(rawLimit) : 0;
 if (rawLimit && (!Number.isFinite(LIMIT) || LIMIT < 1)) {
   console.error("--limit must be a positive number of shops.");
   process.exit(1);
 }
-const STATE = flag("state")?.toUpperCase();
+const rawState = flag("state");
+if (rawState === true) {
+  console.error("--state needs a two-letter code, for example --state=NY.");
+  process.exit(1);
+}
+const STATE = rawState?.toUpperCase();
 const FORCE = has("force");
 const RETRY_ERRORS = has("retry-errors");
 const numeric = (name, fallback, min, max) => {
   const raw = flag(name);
+  if (raw === true) {
+    console.error(`--${name} needs a number of at least ${min}.`);
+    process.exit(1);
+  }
   const value = Number(raw ?? fallback);
   if (!Number.isFinite(value) || value < min) {
     console.error(`--${name} must be a number of at least ${min}.`);
@@ -62,6 +84,15 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const robotsCache = new Map();
 const hostNextSlot = new Map();
 const hostDelays = new Map();
+const hostQueues = new Map();
+
+// One request at a time per host, so two workers cannot race past the delay.
+function withHostLock(host, task) {
+  const previous = hostQueues.get(host) || Promise.resolve();
+  const next = previous.then(task, task);
+  hostQueues.set(host, next.catch(() => {}));
+  return next;
+}
 
 async function waitForHost(host, extraDelay = 0) {
   const now = Date.now();
@@ -109,14 +140,18 @@ async function fetchText(url, attempt = 1) {
     const rules = await allowed(current);
     if (!rules.allowed) throw new Error("robots.txt disallows this page");
     await waitForHost(new URL(current).hostname);
-    const response = await fetch(current, {
-      redirect: "manual",
-      headers: {
-        "user-agent": UA,
-        accept: "text/html,application/xhtml+xml",
-        "accept-language": "en-US,en;q=0.9",
-      },
-      signal: AbortSignal.timeout(12_000),
+    const host = new URL(current).hostname;
+    const response = await withHostLock(host, async () => {
+      await waitForHost(host);
+      return fetch(current, {
+        redirect: "manual",
+        headers: {
+          "user-agent": UA,
+          accept: "text/html,application/xhtml+xml",
+          "accept-language": "en-US,en;q=0.9",
+        },
+        signal: AbortSignal.timeout(12_000),
+      });
     });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const location = response.headers.get("location");
@@ -144,10 +179,13 @@ async function robotsFor(origin) {
   if (robotsCache.has(origin)) return robotsCache.get(origin);
   let text = "";
   try {
-    await waitForHost(new URL(origin).hostname);
-    const response = await fetch(`${origin}/robots.txt`, {
-      headers: { "user-agent": UA },
-      signal: AbortSignal.timeout(8000),
+    const host = new URL(origin).hostname;
+    const response = await withHostLock(host, async () => {
+      await waitForHost(host);
+      return fetch(`${origin}/robots.txt`, {
+        headers: { "user-agent": UA },
+        signal: AbortSignal.timeout(8000),
+      });
     });
     if (response.ok) text = (await response.text()).slice(0, 100_000);
   } catch {

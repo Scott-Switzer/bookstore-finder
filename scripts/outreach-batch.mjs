@@ -20,20 +20,33 @@ const LOG_PATH = "data/outreach-log.csv";
 const BATCH_PATH = "data/outreach-batch.csv";
 
 const args = process.argv.slice(2);
-const flag = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
+// Accept both --name=value and --name value; a bare flag is rejected below.
+const flag = (name) => {
+  const inline = args.find((arg) => arg.startsWith(`--${name}=`));
+  if (inline !== undefined) return inline.slice(name.length + 3);
+  const index = args.indexOf(`--${name}`);
+  if (index === -1) return null;
+  const value = args[index + 1];
+  return value && !value.startsWith("--") ? value : true;
+};
 const has = (name) => args.includes(`--${name}`);
 const rawLimit = flag("limit");
-if (has("limit") && rawLimit === undefined) {
+if (rawLimit === true) {
   console.error("--limit needs a positive number of shops.");
   process.exit(1);
 }
-const requestedLimit = rawLimit === undefined ? 25 : Number(rawLimit);
+const requestedLimit = rawLimit === null ? 25 : Number(rawLimit);
 if (!Number.isFinite(requestedLimit) || requestedLimit < 1) {
   console.error("--limit must be a positive number of shops.");
   process.exit(1);
 }
 const LIMIT = Math.min(500, Math.floor(requestedLimit));
-const STATE = flag("state")?.toUpperCase();
+const rawState = flag("state");
+if (rawState === true) {
+  console.error("--state needs a two-letter code, for example --state=NY.");
+  process.exit(1);
+}
+const STATE = rawState?.toUpperCase();
 const DRY_RUN = has("dry-run");
 
 const COLUMNS = [
