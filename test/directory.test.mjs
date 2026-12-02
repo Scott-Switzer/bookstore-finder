@@ -2,11 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   csvEscape,
+  directoryDigest,
   extractEmails,
   extractSocials,
   findContactLinks,
   haversineMeters,
   isChain,
+  isUsableEmail,
   loadStateShapes,
   mergeDuplicates,
   normalizeName,
@@ -225,6 +227,54 @@ test("infers a state from coordinates inside simplified boundaries", () => {
   assert.equal(stateForPoint(39.5, -74.5, shapes), "NJ");
   assert.equal(stateForPoint(30, -74, shapes), null);
   assert.equal(stateForPoint(40.7, -74, []), null);
+});
+
+test("rejects template and vendor email addresses", () => {
+  assert.equal(isUsableEmail("hi@mystore.com"), false);
+  assert.equal(isUsableEmail("team@latofonts.com"), false);
+  assert.equal(isUsableEmail("info@bookshop.com"), true);
+  assert.equal(isUsableEmail("not-an-email"), false);
+  assert.equal(isUsableEmail(null), false);
+});
+
+test("digests row content rather than row order", () => {
+  const rows = [
+    { id: "a", email: "a@x.com", website: "https://a.com", phone: "1", name: "A", isIndie: 1 },
+    { id: "b", email: null, website: null, phone: null, name: "B", isIndie: 0 },
+  ];
+  assert.equal(directoryDigest(rows), directoryDigest([...rows].reverse()));
+  const changed = rows.map((row) => (row.id === "a" ? { ...row, email: "other@x.com" } : row));
+  assert.notEqual(directoryDigest(changed), directoryDigest(rows));
+});
+
+test("reads Census-style NAME properties and territory names", () => {
+  const square = (properties, [minLon, minLat, maxLon, maxLat]) => ({
+    type: "Feature",
+    properties,
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [
+          [minLon, minLat],
+          [maxLon, minLat],
+          [maxLon, maxLat],
+          [minLon, maxLat],
+          [minLon, minLat],
+        ],
+      ],
+    },
+  });
+  const shapes = loadStateShapes({
+    type: "FeatureCollection",
+    features: [
+      square({ NAME: "New York" }, [-80, 40, -72, 45]),
+      square({ NAME: "Puerto Rico" }, [-67.5, 17.8, -65.2, 18.6]),
+      square({ NAME: "Guam" }, [144.6, 13.2, 145, 13.7]),
+    ],
+  });
+  assert.equal(stateForPoint(40.7, -74, shapes), "NY");
+  assert.equal(stateForPoint(18.2, -66.2, shapes), "PR");
+  assert.equal(stateForPoint(13.4, 144.8, shapes), "GU");
 });
 
 test("quotes SQL literals safely", () => {

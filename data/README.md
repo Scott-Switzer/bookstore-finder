@@ -33,13 +33,18 @@ node scripts/outreach-batch.mjs --limit=25       # next batch, appended to the s
   Output includes `us-bookstores-outreach.csv`, and progress is stored as `enrichedAt` so it
   resumes where it stopped.
 - `scripts/directory-sync.mjs` is the single command: build, enrich, rebuild, reseed and then
-  verify that JSON, CSV, SQL and the database all report the same rows, indie count and email
-  count, exiting non-zero if they do not. `--verify-only` re-checks without crawling, and
-  `--remote` seeds the remote database (which needs the application backend's Wrangler config).
+  hash every row (id, email, website, phone, name, indie flag) in JSON, CSV, SQL and the
+  database, exiting non-zero if any detail differs. `--verify-only` re-checks without crawling;
+  `--remote` seeds the remote database (needs the application backend's Wrangler config);
+  `--db=<path>` chooses a specific SQLite file. Without a Wrangler config it uses the one local
+  D1 that already holds `bookstore_directory`, or creates `data/directory.sqlite`, so the
+  command works on a checkout that does not have the application backend yet.
 - `scripts/outreach-batch.mjs` picks indie shops that have an email, writes
   `data/outreach-batch.csv` and appends them to `data/outreach-log.csv`, which acts as the
-  suppression list: a logged id or email is never selected again, whatever its status. Update
-  the status column as replies, bounces and unsubscribes come in.
+  suppression list: a logged id or email is never selected again, whatever its status.
+  Batching therefore reserves those shops (status `queued`); if you discard a batch without
+  sending it, delete those rows or set them to `released`. Update the status column as
+  replies, bounces and unsubscribes come in.
 
 This is OSM's coverage, not a census of every US bookshop: stores missing from OSM, association
 members that are not mapped, and shops not tagged `shop=books` are absent. The ABA member
@@ -47,7 +52,8 @@ directory and Overture Maps Places are the next free sources for gap-filling.
 
 The data lands in the `bookstore_directory` table (`migrations/0005_bookstore_directory.sql`).
 `directory-sync` seeds it through Wrangler when this checkout has the application backend's
-config, and otherwise applies the migration and SQL to the local D1 file directly.
+config, and otherwise applies the migration and SQL to the local D1 file directly (or to
+`data/directory.sqlite` when no local D1 exists yet).
 
 **Licensing and sources.** OSM data is ODbL 1.0: attribution is required everywhere it is shown,
 and a published derivative database must also be ODbL. Overture Maps Places is CDLA Permissive

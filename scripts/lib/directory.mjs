@@ -1,6 +1,8 @@
 // Shared helpers for the national bookstore directory pipeline.
 // No dependencies: the fetch/build/enrich scripts and the tests all import this.
 
+import { createHash } from "node:crypto";
+
 export const STATES = [
   { code: "AL", name: "Alabama" },
   { code: "AK", name: "Alaska" },
@@ -294,6 +296,9 @@ const BAD_DOMAINS = [
   "domain.com",
   "yourdomain.com",
   "email.com",
+  // Template and font-vendor addresses that leak into generated sites.
+  "mystore.com",
+  "latofonts.com",
   "sentry.io",
   "sentry-next.wixpress.com",
   "wixpress.com",
@@ -321,6 +326,20 @@ const PREFERRED_PREFIXES = [
   "general",
 ];
 
+/** Reject template, vendor and asset addresses that are not a shop's inbox. */
+export function isUsableEmail(value) {
+  if (!value) return false;
+  const email = String(value).trim().toLowerCase();
+  if (email.length > 96) return false;
+  if (!/^[a-z0-9._%+'-]+@[a-z0-9.-]+\.[a-z]{2,24}$/i.test(email)) return false;
+  if (BAD_TLDS.test(email)) return false;
+  const [local, domain] = email.split("@");
+  if (!local || !domain || local.length > 64) return false;
+  if (BAD_DOMAINS.some((bad) => domain === bad || domain.endsWith(`.${bad}`))) return false;
+  if (/^(u003e|u003c|2x|3x|1x)$/.test(local)) return false;
+  return true;
+}
+
 /** Pull plausible business emails out of HTML, mailto: links included. */
 export function extractEmails(html, { limit = 20 } = {}) {
   if (!html) return [];
@@ -328,16 +347,28 @@ export function extractEmails(html, { limit = 20 } = {}) {
   const found = new Set();
   for (const match of text.matchAll(EMAIL_RE)) {
     const email = match[0].replace(/^mailto:/i, "").replace(/^['"]|['"]$/g, "").toLowerCase();
-    if (email.length > 96) continue;
-    if (BAD_TLDS.test(email)) continue;
-    const [local, domain] = email.split("@");
-    if (!local || !domain || local.length > 64) continue;
-    if (BAD_DOMAINS.some((bad) => domain === bad || domain.endsWith(`.${bad}`))) continue;
-    if (/^(u003e|u003c|2x|3x|1x)$/.test(local)) continue;
+    if (!isUsableEmail(email)) continue;
     found.add(email);
     if (found.size >= limit) break;
   }
   return [...found];
+}
+
+/** Content hash over the fields outreach depends on; row order does not matter. */
+export function directoryDigest(records) {
+  const lines = records
+    .map((record) =>
+      [
+        record.id ?? "",
+        record.email ?? "",
+        record.website ?? "",
+        record.phone ?? "",
+        record.name ?? "",
+        Number(record.is_indie ?? record.isIndie ?? 0) ? 1 : 0,
+      ].join("\t"),
+    )
+    .sort();
+  return createHash("sha256").update(lines.join("\n")).digest("hex");
 }
 
 /** Same-domain business addresses first, then the usual inbox prefixes. */

@@ -12,6 +12,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import {
   isChain,
+  isUsableEmail,
   loadStateShapes,
   mergeDuplicates,
   normalizeUrl,
@@ -56,7 +57,9 @@ function normalizeElement(element, stateCode) {
     lon: Number(lon.toFixed(6)),
     website,
     phone: tags.phone || tags["contact:phone"] || null,
-    email: tags.email || tags["contact:email"] || null,
+    email: isUsableEmail(tags.email || tags["contact:email"])
+      ? String(tags.email || tags["contact:email"]).trim().toLowerCase()
+      : null,
     instagram: tags["contact:instagram"] || null,
     facebook: tags["contact:facebook"] || null,
     openingHours: tags.opening_hours || null,
@@ -316,7 +319,7 @@ function main() {
       continue;
     }
     for (const field of ENRICHED_FIELDS) {
-      if (field === "email" && record.email) continue;
+      if (field === "email" && (record.email || !isUsableEmail(previous.email))) continue;
       if (previous[field] !== undefined && previous[field] !== null && previous[field] !== "") {
         record[field] = previous[field];
       }

@@ -32,12 +32,26 @@ const MAX_BYTES = 600_000;
 const args = process.argv.slice(2);
 const flag = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.split("=")[1];
 const has = (name) => args.includes(`--${name}`);
-const LIMIT = Number(flag("limit") || 0);
+const rawLimit = flag("limit");
+const LIMIT = rawLimit ? Number(rawLimit) : 0;
+if (rawLimit && (!Number.isFinite(LIMIT) || LIMIT < 1)) {
+  console.error("--limit must be a positive number of shops.");
+  process.exit(1);
+}
 const STATE = flag("state")?.toUpperCase();
 const FORCE = has("force");
-const DELAY = Math.max(250, Number(flag("delay") || 900));
-const CONCURRENCY = Math.max(1, Math.min(8, Number(flag("concurrency") || 4)));
-const MAX_PAGES = Math.max(1, Math.min(4, Number(flag("pages") || 3)));
+const numeric = (name, fallback, min, max) => {
+  const raw = flag(name);
+  const value = Number(raw ?? fallback);
+  if (!Number.isFinite(value) || value < min) {
+    console.error(`--${name} must be a number of at least ${min}.`);
+    process.exit(1);
+  }
+  return Math.min(max, value);
+};
+const DELAY = numeric("delay", 900, 250, 60_000);
+const CONCURRENCY = numeric("concurrency", 4, 1, 8);
+const MAX_PAGES = numeric("pages", 3, 1, 4);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const robotsCache = new Map();
@@ -117,7 +131,10 @@ async function enrichOne(record) {
   try {
     base = new URL(record.website);
   } catch {
+    // A malformed URL will not improve on retry; record the outcome so the
+    // crawl can finish instead of re-targeting it on every run.
     result.enrichmentStatus = "bad-website";
+    result.enrichedAt = new Date().toISOString();
     return result;
   }
 
@@ -128,7 +145,9 @@ async function enrichOne(record) {
   try {
     const rootRules = await allowed(base.toString());
     if (!rootRules.allowed) {
+      // robots.txt is a permanent answer for this crawl; only --force retries it.
       result.enrichmentStatus = "robots";
+      result.enrichedAt = new Date().toISOString();
       return result;
     }
 
