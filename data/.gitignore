@@ -3,6 +3,7 @@
 # different: it is the durable suppression list, so keep it and back it up.
 # data/us-states.geojson is the only input here that is committed.
 osm-us/
+overture-us/
 *.tmp-*
 directory.sqlite
 directory.sqlite-shm

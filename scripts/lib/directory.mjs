@@ -142,6 +142,92 @@ export function normalizeUrl(value) {
   }
 }
 
+/**
+ * Normalise one Overture Maps Places record into the directory shape. The
+ * harvester writes a compact record; source, release and licences travel
+ * alongside it so a rebuild can be audited.
+ */
+export function normalizeOvertureRecord(raw, fallbackState = null, release = null) {
+  if (!raw || typeof raw !== "object") return null;
+  const name = String(raw.name || "").trim();
+  const lat = Number(raw.lat);
+  const lon = Number(raw.lon);
+  if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  if (!raw.id) return null;
+  // Overture's bookstore category also carries calendar shops, book fairs,
+  // adult stores and lodging; those are not the shops this directory lists.
+  if (
+    /(adult books?|adult bookstore|guest house|calendar club|go! (games|calendars)|scholastic book fair|christian science reading room|adventist book center|book fair)/i.test(
+      name,
+    ) ||
+    /^(bookstore|book store|books|book shop|bookshop)$/i.test(name)
+  ) {
+    return null;
+  }
+  const status = String(raw.operatingStatus || "").toLowerCase();
+  if (status === "closed" || status === "permanently_closed") return null;
+
+  const websites = Array.isArray(raw.websites) ? raw.websites : [];
+  let website = null;
+  for (const candidate of websites) {
+    const normalized = normalizeUrl(candidate);
+    if (normalized) {
+      website = normalized;
+      break;
+    }
+  }
+  const phones = Array.isArray(raw.phones) ? raw.phones : [];
+  const phone = phones.map((value) => String(value || "").trim()).find(Boolean) || null;
+  const emails = Array.isArray(raw.emails) ? raw.emails : [];
+  const email =
+    emails
+      .map((value) => String(value || "").trim().toLowerCase())
+      .find((value) => isUsableEmail(value)) || null;
+  const socials = Array.isArray(raw.socials) ? raw.socials : [];
+  const instagram =
+    socials
+      .map((value) => String(value || "").trim())
+      .find((value) => /^https?:\/\/(?:www\.)?instagram\.com\//i.test(value)) || null;
+  const facebook =
+    socials
+      .map((value) => String(value || "").trim())
+      .find((value) => /^https?:\/\/(?:www\.|m\.)?facebook\.com\//i.test(value)) || null;
+
+  // Overture uses ISO 3166-2 (`US-NY`); normalizeState expects `NY`.
+  const rawState = String(raw.state || raw.region || fallbackState || "").replace(/^US-/i, "");
+  const state = normalizeState(rawState) || normalizeState(fallbackState) || null;
+  const brand = raw.brand ? String(raw.brand).trim() : null;
+  const chain = isChain({ brand }, name);
+
+  return {
+    id: `overture-${raw.id}`,
+    osmType: null,
+    osmId: null,
+    name,
+    street: raw.street || null,
+    unit: null,
+    city: raw.city || null,
+    state,
+    postcode: raw.postcode || null,
+    lat: Number(lat.toFixed(6)),
+    lon: Number(lon.toFixed(6)),
+    website,
+    phone,
+    email,
+    instagram,
+    facebook,
+    openingHours: null,
+    description: null,
+    brand,
+    isIndie: chain ? 0 : 1,
+    source: "overture",
+    // Overture has no per-place public page; the GERS id is the stable record.
+    sourceUrl: "https://explore.overturemaps.org/",
+    checkedAt: release ? String(release).slice(0, 10) : null,
+    emailSource: email ? "overture" : null,
+  };
+}
+
 /** Split OSM address tags into the pieces the directory stores. */
 export function parseAddress(tags = {}) {
   const street = [tags["addr:housenumber"], tags["addr:street"]].filter(Boolean).join(" ").trim();
@@ -193,6 +279,27 @@ export const CHAINS = [
   "indigo",
   "chapters",
   "dymocks",
+  // Chains and franchises that Overture's bookstore category carries.
+  "calendar club",
+  "go! games",
+  "go! calendars",
+  "scholastic book fair",
+  "newbury comics",
+  "mardel",
+  "deseret book",
+  "seagull book",
+  "book warehouse",
+  "christian science reading room",
+  "adventist book center",
+  "lifeway",
+  "2nd & charles",
+  "book world",
+  "book rack",
+  "book exchange",
+  "vintage stock",
+  "comics-n-stuff",
+  "graham crackers comics",
+  "new england comics",
 ];
 
 /** Chains carry brand tags; a name match is the fallback. */
@@ -257,6 +364,12 @@ function mergeRecords(cluster) {
     .map((record) => record.id)
     .sort();
   merged.mergedCount = cluster.length;
+  // Keep every source a merged listing came from instead of crediting only the
+  // primary, which would hide the Overture copy behind the OSM one (or back).
+  const sources = [...new Set(cluster.map((record) => record.source).filter(Boolean))].sort();
+  if (sources.length) merged.source = sources.join("+");
+  const osm = cluster.find((record) => record.source === "osm" && record.sourceUrl);
+  if (osm) merged.sourceUrl = osm.sourceUrl;
   return merged;
 }
 
@@ -348,18 +461,60 @@ export function isUsableEmail(value) {
   return true;
 }
 
+const CLOUDFLARE_EMAIL_RE = /(?:data-cfemail=["']|email-protection#)([0-9a-f]{6,})/gi;
+
+/** Decode Cloudflare's email obfuscation: XOR every byte with the first byte. */
+export function decodeCfEmail(encoded) {
+  const hex = String(encoded || "")
+    .trim()
+    .replace(/^#/, "");
+  if (hex.length < 4 || hex.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(hex)) return null;
+  const key = Number.parseInt(hex.slice(0, 2), 16);
+  let email = "";
+  for (let index = 2; index < hex.length; index += 2) {
+    email += String.fromCharCode(Number.parseInt(hex.slice(index, index + 2), 16) ^ key);
+  }
+  return isUsableEmail(email) ? email.toLowerCase() : null;
+}
+
+/** Turn `info [at] shop [dot] example` into a normal address before matching. */
+function deobfuscateEmailText(text) {
+  return String(text)
+    .replace(/\s*[[(]\s*at\s*[\])]\s*/gi, "@")
+    .replace(/\s*[[(]\s*dot\s*[\])]\s*/gi, ".");
+}
+
 /** Pull plausible business emails out of HTML, mailto: links included. */
 export function extractEmails(html, { limit = 20 } = {}) {
   if (!html) return [];
-  const text = String(html).replace(/\\u0040/g, "@").replace(/&#64;/g, "@");
   const found = new Set();
-  for (const match of text.matchAll(EMAIL_RE)) {
-    const email = match[0].replace(/^mailto:/i, "").replace(/^['"]|['"]$/g, "").toLowerCase();
-    if (!isUsableEmail(email)) continue;
+  const add = (value) => {
+    const email = String(value || "")
+      .replace(/^mailto:/i, "")
+      .replace(/^['"]|['"]$/g, "")
+      .trim()
+      .toLowerCase();
+    if (!isUsableEmail(email) || found.has(email)) return;
     found.add(email);
+  };
+
+  const text = String(html)
+    .replace(/\\u0040/g, "@")
+    .replace(/&#64;/gi, "@")
+    .replace(/&#x40;/gi, "@");
+
+  // Cloudflare replaces the address with hex; decode it before matching.
+  for (const match of text.matchAll(CLOUDFLARE_EMAIL_RE)) {
     if (found.size >= limit) break;
+    add(decodeCfEmail(match[1]));
   }
-  return [...found];
+  for (const candidate of [text, deobfuscateEmailText(text)]) {
+    for (const match of candidate.matchAll(EMAIL_RE)) {
+      if (found.size >= limit) break;
+      add(match[0]);
+    }
+  }
+  return [...found].slice(0, limit);
 }
 
 // Every column the directory exports to CSV, SQLite and D1, in display order.
@@ -499,6 +654,30 @@ export function findContactLinks(html, baseUrl, { limit = 3 } = {}) {
     .sort((a, b) => b[1] - a[1])
     .slice(0, limit)
     .map(([url]) => url);
+}
+
+/** Contact-ish same-host URLs from a sitemap, for shops whose homepage hides them. */
+export function findContactLinksInSitemap(xml, baseUrl, { limit = 2 } = {}) {
+  if (!xml) return [];
+  const base = new URL(baseUrl);
+  const bareHost = (hostname) => String(hostname).replace(/^www\./i, "").toLowerCase();
+  const links = new Set();
+  for (const match of String(xml).matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)) {
+    let url;
+    try {
+      url = new URL(match[1].replace(/&amp;/g, "&"), base);
+    } catch {
+      continue;
+    }
+    if (!/^https?:$/.test(url.protocol)) continue;
+    if (bareHost(url.hostname) !== bareHost(base.hostname)) continue;
+    if (!/contact|about|visit|info/i.test(url.pathname)) continue;
+    if (/\.(pdf|jpe?g|png|gif|zip|mp4|ics)$/i.test(url.pathname)) continue;
+    url.hash = "";
+    links.add(url.toString());
+    if (links.size >= limit) break;
+  }
+  return [...links];
 }
 
 /** Minimal robots.txt parser: user-agent groups, allow/disallow prefixes, crawl delay. */

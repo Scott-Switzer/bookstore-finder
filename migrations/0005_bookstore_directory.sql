@@ -1,7 +1,8 @@
--- National bookstore directory, harvested from OpenStreetMap.
+-- National bookstore directory, harvested from OpenStreetMap and Overture Maps Places.
 -- Kept separate from `stores` so the curated three-city storefront data and the
 -- national outreach list can evolve independently.
--- Data © OpenStreetMap contributors, ODbL 1.0.
+-- OSM data © OpenStreetMap contributors, ODbL 1.0; Overture Places records carry
+-- CDLA-Permissive-2.0 or Apache-2.0 per source. A combined published database stays ODbL.
 
 CREATE TABLE IF NOT EXISTS bookstore_directory (
   id TEXT PRIMARY KEY,

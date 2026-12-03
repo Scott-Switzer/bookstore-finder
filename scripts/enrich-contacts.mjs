@@ -19,6 +19,7 @@ import {
   extractEmails,
   extractSocials,
   findContactLinks,
+  findContactLinksInSitemap,
   isTransientError,
   pickBestEmail,
   robotsAllows,
@@ -62,7 +63,9 @@ if (rawState === true) {
 }
 const STATE = rawState?.toUpperCase();
 const FORCE = has("force");
+const DEEP = has("deep");
 const RETRY_ERRORS = has("retry-errors");
+const SAVE_ONLY = has("save-only");
 const numeric = (name, fallback, min, max) => {
   const raw = flag(name);
   if (raw === true) {
@@ -79,6 +82,19 @@ const numeric = (name, fallback, min, max) => {
 const DELAY = numeric("delay", 900, 250, 60_000);
 const CONCURRENCY = numeric("concurrency", 4, 1, 8);
 const MAX_PAGES = numeric("pages", 3, 1, 4);
+// Deep mode adds a sitemap and a few conventional paths, but not an open crawl.
+const DEEP_PAGE_LIMIT = MAX_PAGES + 5;
+const CONTACT_PATHS = [
+  "/contact",
+  "/contact-us",
+  "/about",
+  "/about-us",
+  "/pages/contact",
+  "/pages/contact-us",
+  "/info",
+  "/visit",
+];
+const PERMANENT_FAILURE = /^(robots|bad-website|no-website|error:HTTP (401|403|404|410|451|456))/;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const robotsCache = new Map();
@@ -104,9 +120,12 @@ async function waitForHost(host, extraDelay = 0) {
 
 // Read at most MAX_BYTES off the wire. `response.text()` would buffer the whole
 // body first, so the documented cap has to be enforced on the stream.
-async function readCapped(response) {
+async function readCapped(response, { allowXml = false } = {}) {
   const type = response.headers.get("content-type") || "";
-  if (!/text\/html|application\/xhtml/i.test(type)) throw new Error(`not html (${type.slice(0, 40)})`);
+  const html = /text\/html|application\/xhtml/i.test(type);
+  if (!html && !(allowXml && /xml/i.test(type))) {
+    throw new Error(`not html (${type.slice(0, 40)})`);
+  }
   if (!response.body) return "";
   const reader = response.body.getReader();
   const chunks = [];
@@ -134,7 +153,7 @@ async function readCapped(response) {
 
 // Follow redirects by hand so robots.txt is checked for every origin we touch,
 // not only the one named in the directory. Apex -> www is the common case.
-async function fetchText(url, attempt = 1) {
+async function fetchText(url, attempt = 1, options = {}) {
   let current = url;
   for (let hop = 0; hop < 5; hop += 1) {
     const rules = await allowed(current);
@@ -164,15 +183,25 @@ async function fetchText(url, attempt = 1) {
       const retryAfter = Number(response.headers.get("retry-after")) || attempt * 3;
       await response.body?.cancel();
       await sleep(Math.min(retryAfter, 30) * 1000);
-      return fetchText(url, attempt + 1);
+      return fetchText(url, attempt + 1, options);
     }
     if (!response.ok) {
       await response.body?.cancel();
       throw new Error(`HTTP ${response.status}`);
     }
-    return { text: await readCapped(response), url: current };
+    return { text: await readCapped(response, options), url: current };
   }
   throw new Error("too many redirects");
+}
+
+async function readIfAllowed(url, options = {}) {
+  const rules = await allowed(url);
+  if (!rules.allowed) return null;
+  try {
+    return await fetchText(url, 1, options);
+  } catch {
+    return null;
+  }
 }
 
 async function robotsFor(origin) {
@@ -260,6 +289,36 @@ async function enrichOne(record) {
       socialsInner.facebook.forEach((url) => facebook.add(url));
     }
 
+    if (DEEP && !pickBestEmail([...new Set(emails)], new URL(home.url).hostname)) {
+      // A shop may hide its contact page in a sitemap, or simply not link it.
+      const candidates = [];
+      const sitemap = await readIfAllowed(new URL("/sitemap.xml", home.url).toString(), {
+        allowXml: true,
+      });
+      if (sitemap) {
+        candidates.push(
+          ...findContactLinksInSitemap(sitemap.text, sitemap.url, { limit: 2 }),
+        );
+      }
+      if (!candidates.length) {
+        for (const path of CONTACT_PATHS) {
+          candidates.push(new URL(path, home.url).toString());
+        }
+      }
+      for (const link of candidates) {
+        if (pages.length >= DEEP_PAGE_LIMIT) break;
+        if (pages.includes(link)) continue;
+        const page = await readIfAllowed(link);
+        if (!page) continue;
+        pages.push(page.url);
+        emails.push(...extractEmails(page.text));
+        const extraSocials = extractSocials(page.text);
+        extraSocials.instagram.forEach((url) => instagram.add(url));
+        extraSocials.facebook.forEach((url) => facebook.add(url));
+        if (pickBestEmail([...new Set(emails)], new URL(home.url).hostname)) break;
+      }
+    }
+
     const best = pickBestEmail([...new Set(emails)], new URL(home.url).hostname);
     if (best) {
       result.email = best;
@@ -315,13 +374,26 @@ async function main() {
     throw new Error(`Missing ${JSON_PATH}. Run: node scripts/build-directory.mjs`);
   }
   const all = JSON.parse(readFileSync(JSON_PATH, "utf8"));
+  if (SAVE_ONLY) {
+    // Rebuild the outreach CSV from the current directory without crawling.
+    const count = save(all);
+    console.log(`Wrote ${JSON_PATH}, ${CSV_PATH}, ${OUTREACH_PATH} (${count} outreach rows)`);
+    return;
+  }
   let targets = all.filter((record) => record.website);
   if (STATE) targets = targets.filter((record) => record.state === STATE);
   // Resume: skip shops already checked in an earlier pass, not just those that
   // produced an email, so an interrupted crawl does not re-fetch the failures.
   // --retry-errors re-opens only the transient error:* results; robots and bad URLs
   // stay checked unless --force is used.
-  if (!FORCE) {
+  if (DEEP) {
+    // Look again at every shop that still has no email, even one checked
+    // before: the extractor now knows about sitemaps and obfuscated addresses.
+    targets = targets.filter(
+      (record) =>
+        !record.email && !PERMANENT_FAILURE.test(record.enrichmentStatus || ""),
+    );
+  } else if (!FORCE) {
     targets = targets.filter(
       (record) =>
         (!record.email && !record.enrichedAt) ||
@@ -331,7 +403,7 @@ async function main() {
   if (LIMIT) targets = targets.slice(0, LIMIT);
 
   console.log(
-    `Enriching ${targets.length} shops (concurrency ${CONCURRENCY}, ${DELAY}ms between requests per host)`,
+    `Enriching ${targets.length} shops (concurrency ${CONCURRENCY}, ${DELAY}ms between requests per host)${DEEP ? " in deep mode (sitemaps and conventional contact paths)" : ""}`,
   );
 
   const byId = new Map(all.map((record) => [record.id, record]));

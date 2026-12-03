@@ -8,11 +8,16 @@ It is separate from the three-city storefront seed, which the application pull r
 ```bash
 node scripts/fetch-bookstores.mjs               # one US-wide Overpass query; resumable
 node scripts/fetch-bookstores.mjs --states      # one query per state/territory (authoritative, slower)
+python3 scripts/fetch-overture.py               # Overture Places bookstores, one file per state
+python3 scripts/fetch-overture.py --count       # count Overture candidates without writing
+python3 scripts/fetch-overture.py --from-parquet=/tmp/overture-lite.parquet  # import a lean export
 node scripts/fetch-bookstores.mjs --states --only=NY,CA
 node scripts/build-directory.mjs                # normalise + dedupe + report
 node scripts/directory-sync.mjs                 # one command: rebuild, enrich, reseed, verify
 node scripts/directory-sync.mjs --skip-enrich    # rebuild and reseed without crawling
 node scripts/enrich-contacts.mjs --limit=50      # one enrichment pass only (resumable)
+node scripts/enrich-contacts.mjs --deep          # second pass: sitemaps + contact paths, no email only
+node scripts/enrich-contacts.mjs --save-only     # rewrite the outreach CSV without crawling
 node scripts/outreach-batch.mjs --limit=25       # next batch, appended to the suppression log
 ```
 
@@ -24,15 +29,27 @@ rather than silently ignored.
   `US-XX.json`. It sends
   one request at a time, waits between requests, retries with backoff and skips work already on
   disk, so re-running the same command fills gaps.
+- `scripts/fetch-overture.py` reads Overture Maps Places (pinned release, DuckDB over the
+  public S3 GeoParquet) and writes one `data/overture-us/US-XX.json` per state. It keeps
+  records whose taxonomy contains `bookstore`, drops `permanently_closed` places and anything
+  below the confidence floor (default 0.6), assigns a state from the address region or a
+  point-in-polygon fallback. Overture has no per-place
+  public page, so `source_url` points at the dataset browser and the GERS id stays in `id`.
+  Needs `duckdb` with the httpfs/spatial extensions: `python3 -m pip install duckdb`.
+  A full-row national scan is slow; `--from-parquet` imports a lean, bbox-first export
+  (`id, name, websites, emails, lon, lat`) in seconds. Lean rows have no street address, city,
+  phone or social profile, so the report is state-level for Overture-only shops. Those rows are
+  marked `source: overture` and `emailSource: overture`; they are not site-verified.
 - `data/us-states.geojson` holds the 50 states, DC and the five territories from the US Census
   TIGERweb state boundaries (public domain, simplified for point-in-polygon checks), used only
   to infer a state for shops whose OSM address omits it. `addr:state` always wins when present.
-- `scripts/build-directory.mjs` reads the harvest, normalises names, addresses and contact
+- `scripts/build-directory.mjs` reads both harvests, normalises names, addresses and contact
   fields, merges same-name listings within 150 m, flags chains (`brand` tag or name list) and
   writes `us-bookstores.json`, `.csv`, `.sql` and `us-bookstores-report.md`. The SQL starts by
   deleting the table's rows, so reloading it replaces the directory instead of duplicating it.
   Each record also carries `enriched_at` and `email_source`, exported to the CSV and database,
-  so a contact's freshness and origin survive outside the JSON.
+  so a contact's freshness and origin survive outside the JSON. A record present in both
+  sources keeps `source` as `osm+overture` and prefers the OSM source URL.
 - `scripts/enrich-contacts.mjs` reads each shop's own website for public business contact
   details: `robots.txt` and `Crawl-delay` are honoured on every redirect hop, contact links are
   resolved against the page it actually landed on (so an apex/www redirect does not hide the
@@ -41,7 +58,10 @@ rather than silently ignored.
   host.
   Output includes `us-bookstores-outreach.csv`, and progress is stored as `enrichedAt` so it
   resumes where it stopped. `--retry-errors` re-opens only transient failures (network,
-  timeout, 429 and 5xx); a 403 or 404 stays checked unless `--force` is used.
+  timeout, 429 and 5xx); a 403 or 404 stays checked unless `--force` is used. `--deep` re-reads
+  every shop that still has no email (except permanent 401/403/404/410/451/456 and robots
+  blocks), follows `/sitemap.xml` and probes conventional contact paths, and decodes Cloudflare
+  email obfuscation and bracketed `name [at] domain [dot] tld` addresses.
 - `scripts/directory-sync.mjs` is the single command: build, enrich, rebuild, reseed and then
   hash every exported column of every row in JSON, CSV, SQL and the database and check the
   report's summary and its full per-state table, exiting non-zero if any detail differs. Tests:
@@ -60,9 +80,10 @@ rather than silently ignored.
   column as replies, bounces and unsubscribes come in. The log is durable state, not a
   rebuildable artefact: back it up and never delete it while shops are still contacted.
 
-This is OSM's coverage, not a census of every US bookshop: stores missing from OSM, association
-members that are not mapped, and shops not tagged `shop=books` are absent. The ABA member
-directory and Overture Maps Places are the next free sources for gap-filling.
+This is the combined coverage of OSM and Overture Maps Places, not a census of every US
+bookshop: stores missing from both, association members that are not mapped, and shops neither
+dataset categorizes as a bookstore are absent. The ABA member directory is the next opt-in
+source; it has no bulk feed, so it needs a partnership conversation rather than a scrape.
 
 The data lands in the `bookstore_directory` table (`migrations/0005_bookstore_directory.sql`).
 `directory-sync` seeds it through Wrangler when this checkout has the application backend's
@@ -70,11 +91,12 @@ config, and otherwise applies the migration and SQL to the local D1 file directl
 `data/directory.sqlite` when no local D1 exists yet).
 
 **Licensing and sources.** OSM data is ODbL 1.0: attribution is required everywhere it is shown,
-and a published derivative database must also be ODbL. Overture Maps Places is CDLA Permissive
-2.0 and carries `websites`, `phones`, `emails` and `socials`; it can fill coverage gaps, but
-joining it to OSM data can still make the combined database an ODbL derivative. Do not scrape
-Google Maps or Yelp — their terms prohibit exporting place data — and do not email shops from a
-list you did not build or verify.
+and a published derivative database must also be ODbL. Overture Maps Places is
+CDLA-Permissive-2.0 for Meta/Microsoft records and Apache-2.0 for Foursquare records (per-record
+`sources[].license`); it carries `websites`, `phones`, `emails` and `socials`, but joining it to
+OSM data still makes the combined database an ODbL derivative. Do not scrape Google Maps or
+Yelp — their terms prohibit exporting place data — and do not email shops from a list you did
+not build or verify.
 
 **Outreach.** US commercial email must follow CAN-SPAM: accurate headers, a real postal address,
 clear identification as an advertisement unless the recipient gave prior affirmative consent,

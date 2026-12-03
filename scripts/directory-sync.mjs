@@ -271,6 +271,11 @@ function reportSummary(report) {
     phone: /With a phone: (\d+)/,
     email: /With an email[^:]*: (\d+)/,
     verified: /Email verified on the shop's own site: (\d+)/,
+    datasetEmail: /Email supplied by Overture Maps Places: (\d+)/,
+    osm: /Sourced from OpenStreetMap: (\d+)/,
+    overture: /Sourced from Overture Maps Places: (\d+)/,
+    both: /Listed in both sources: (\d+)/,
+    overtureOnly: /Overture-only records[^:]*: (\d+)/,
     social: /With a social profile[^:]*: (\d+)/,
     reachable: /Reachable somehow[^:]*: (\d+)/,
     hours: /With opening hours: (\d+)/,
@@ -526,7 +531,23 @@ const summary = {
   website: jsonRecords.filter((record) => record.website).length,
   phone: jsonRecords.filter((record) => record.phone).length,
   email: jsonRecords.filter((record) => record.email).length,
-  verified: jsonRecords.filter((record) => record.emailSource).length,
+  verified: jsonRecords.filter(
+    (record) => record.emailSource === "homepage" || record.emailSource === "contact-page",
+  ).length,
+  datasetEmail: jsonRecords.filter((record) => record.emailSource === "overture").length,
+  osm: jsonRecords.filter((record) => String(record.source || "").split("+").includes("osm"))
+    .length,
+  overture: jsonRecords.filter((record) =>
+    String(record.source || "").split("+").includes("overture"),
+  ).length,
+  both: jsonRecords.filter((record) => {
+    const parts = String(record.source || "").split("+");
+    return parts.includes("osm") && parts.includes("overture");
+  }).length,
+  overtureOnly: jsonRecords.filter((record) => {
+    const parts = String(record.source || "").split("+");
+    return parts.includes("overture") && !parts.includes("osm");
+  }).length,
   social: jsonRecords.filter((record) => record.instagram || record.facebook).length,
   reachable: jsonRecords.filter(
     (record) => record.website || record.phone || record.email || record.instagram || record.facebook,

@@ -18,6 +18,7 @@ import {
   isUsableEmail,
   loadStateShapes,
   mergeDuplicates,
+  normalizeOvertureRecord,
   normalizeUrl,
   parseAddress,
   sqlValue,
@@ -27,6 +28,7 @@ import {
 } from "./lib/directory.mjs";
 
 const IN_DIR = "data/osm-us";
+const OVERTURE_DIR = "data/overture-us";
 const SHAPES_PATH = "data/us-states.geojson";
 const has = (name) => process.argv.includes(`--${name}`);
 const allowShrink = has("allow-shrink");
@@ -166,6 +168,37 @@ function loadRecords() {
   return { records: [...byId.values()], files, osmTimestamps };
 }
 
+function loadOvertureRecords() {
+  if (!existsSync(OVERTURE_DIR)) return { records: [], files: [], releases: [] };
+  const files = readdirSync(OVERTURE_DIR)
+    .filter((file) => /^US-[A-Z]{2}\.json$/.test(file))
+    .sort();
+  if (!files.length) return { records: [], files: [], releases: [] };
+  const records = [];
+  const releases = new Set();
+  for (const file of files) {
+    let payload;
+    try {
+      payload = JSON.parse(readFileSync(`${OVERTURE_DIR}/${file}`, "utf8"));
+    } catch (error) {
+      // A broken sidecar must fail the build, not silently drop every shop in it.
+      throw new Error(`Could not read ${OVERTURE_DIR}/${file}: ${error.message}`);
+    }
+    if (!Array.isArray(payload?.records)) {
+      throw new Error(`${OVERTURE_DIR}/${file} has no records array.`);
+    }
+    if (payload.release) releases.add(String(payload.release));
+    for (const raw of payload.records) {
+      const record = normalizeOvertureRecord(raw, payload.state, payload.release);
+      if (record) records.push(record);
+    }
+  }
+  if (!records.length) {
+    throw new Error(`No usable records in ${OVERTURE_DIR}; re-run the Overture harvest.`);
+  }
+  return { records, files, releases: [...releases].sort() };
+}
+
 function summarize(records) {
   const total = records.length;
   const indie = records.filter((record) => record.isIndie === 1);
@@ -177,7 +210,20 @@ function summarize(records) {
     (record) => record.website || record.phone || record.email || record.instagram || record.facebook,
   ).length;
   const withHours = records.filter((record) => record.openingHours).length;
-  const withEnrichedEmail = records.filter((record) => record.emailSource).length;
+  // A dataset email is not a site-verified one; keep the two counts apart.
+  const withEnrichedEmail = records.filter(
+    (record) => record.emailSource === "homepage" || record.emailSource === "contact-page",
+  ).length;
+  const withDatasetEmail = records.filter((record) => record.emailSource === "overture").length;
+  const parts = (record) => String(record.source || "").split("+");
+  const withOsm = records.filter((record) => parts(record).includes("osm")).length;
+  const withOverture = records.filter((record) => parts(record).includes("overture")).length;
+  const both = records.filter(
+    (record) => parts(record).includes("osm") && parts(record).includes("overture"),
+  ).length;
+  const overtureOnly = records.filter(
+    (record) => parts(record).includes("overture") && !parts(record).includes("osm"),
+  ).length;
   return {
     total,
     indie: indie.length,
@@ -185,9 +231,14 @@ function summarize(records) {
     withPhone,
     withEmail,
     withEnrichedEmail,
+    withDatasetEmail,
     withSocial,
     withAnyContact,
     withHours,
+    withOsm,
+    withOverture,
+    both,
+    overtureOnly,
   };
 }
 
@@ -209,29 +260,48 @@ function percent(part, whole) {
   return whole ? `${((part / whole) * 100).toFixed(0)}%` : "0%";
 }
 
-function buildReport({ records, summary, mergedCount, stateRows, files, osmTimestamps }) {
+function buildReport({
+  records,
+  summary,
+  mergedCount,
+  stateRows,
+  osmFiles,
+  overtureFiles,
+  overtureReleases,
+  osmTimestamps,
+}) {
+  const totalFiles = osmFiles.length + overtureFiles.length;
   const lines = [
     "# US bookstore directory — coverage report",
     "",
-    `Generated ${new Date().toISOString()} from ${files.length} harvest file${files.length === 1 ? "" : "s"}.`,
+    `Generated ${new Date().toISOString()} from ${totalFiles} harvest file${totalFiles === 1 ? "" : "s"} (${osmFiles.length} OpenStreetMap, ${overtureFiles.length} Overture Maps Places).`,
     "",
-    "This is **OpenStreetMap's coverage**, not a census of every US bookshop. Stores missing from",
-    "OSM, association members that are not mapped, and shops not tagged `shop=books` are absent.",
-    "Overture Maps Places and the ABA member directory are the next sources to close those gaps.",
+    "This is **OpenStreetMap and Overture Maps Places coverage**, not a census of every US bookshop.",
+    "Stores missing from both datasets, association members that are not mapped, and shops not",
+    "categorized as a bookstore are absent. The ABA member directory is the next source to add.",
     "",
-    "Data © OpenStreetMap contributors, ODbL 1.0. Any published derivative database must stay ODbL.",
+    "OpenStreetMap data © OpenStreetMap contributors, ODbL 1.0. Overture Maps Places is",
+    "CDLA-Permissive 2.0 for Meta/Microsoft records and Apache-2.0 for Foursquare records;",
+    "a published database that combines both must stay ODbL. Do not scrape Google Maps or Yelp.",
     "",
     "## Totals",
     "",
     `- Bookshops: **${summary.total}** (${summary.indie} independent, ${summary.total - summary.indie} chain)`,
+    `- Sourced from OpenStreetMap: ${summary.withOsm}`,
+    `- Sourced from Overture Maps Places: ${summary.withOverture}`,
+    `- Listed in both sources: ${summary.both}`,
+    `- Overture-only records (not yet matched to OSM): ${summary.overtureOnly}`,
     `- With a website: ${summary.withWebsite} (${percent(summary.withWebsite, summary.total)})`,
     `- With a phone: ${summary.withPhone} (${percent(summary.withPhone, summary.total)})`,
-    `- With an email (OSM or site-enriched): ${summary.withEmail} (${percent(summary.withEmail, summary.total)})`,
+    `- With an email (OSM, a licensed dataset, or the shop's own site): ${summary.withEmail} (${percent(summary.withEmail, summary.total)})`,
     `- Email verified on the shop's own site: ${summary.withEnrichedEmail}`,
-    `- With a social profile (OSM or site-enriched): ${summary.withSocial} (${percent(summary.withSocial, summary.total)})`,
+    `- Email supplied by Overture Maps Places: ${summary.withDatasetEmail}`,
+    `- With a social profile (OSM, dataset or site-enriched): ${summary.withSocial} (${percent(summary.withSocial, summary.total)})`,
     `- Reachable somehow (web, phone, email, social): ${summary.withAnyContact} (${percent(summary.withAnyContact, summary.total)})`,
     `- With opening hours: ${summary.withHours} (${percent(summary.withHours, summary.total)})`,
     `- Duplicate listings merged: ${mergedCount}`,
+    "",
+    `Overture release: ${overtureReleases.length ? overtureReleases.join(", ") : "none harvested"}.`,
     "",
     "## By state",
     "",
@@ -337,8 +407,9 @@ function buildSql(records) {
 const CSV_COLUMNS = EXPORTED_FIELDS.map(({ key, column }) => ({ key, label: column }));
 
 function main() {
-  const { records, files, osmTimestamps } = loadRecords();
-  const deduped = mergeDuplicates(records);
+  const osm = loadRecords();
+  const overture = loadOvertureRecords();
+  const deduped = mergeDuplicates([...osm.records, ...overture.records]);
   const enrichment = loadEnrichment();
   let mergedEnrichment = 0;
   let staleEnrichment = 0;
@@ -357,6 +428,12 @@ function main() {
       }
     }
     mergedEnrichment += 1;
+    // A status or source is not evidence of an email: drop the claim when the
+    // address itself is gone, instead of exporting a row that says email-found.
+    if (record.emailSource && !record.email) record.emailSource = null;
+    if (!record.email && record.enrichmentStatus === "email-found") {
+      record.enrichmentStatus = "no-email";
+    }
   }
   const sorted = deduped.records.sort(
     (a, b) =>
@@ -386,14 +463,21 @@ function main() {
       summary,
       mergedCount: deduped.mergedCount,
       stateRows,
-      files,
-      osmTimestamps,
+      osmFiles: osm.files,
+      overtureFiles: overture.files,
+      overtureReleases: overture.releases,
+      osmTimestamps: osm.osmTimestamps,
     }),
   );
 
-  console.log(`Harvest files: ${files.length}`);
+  console.log(
+    `Harvest files: ${osm.files.length} OpenStreetMap${overture.files.length ? `, ${overture.files.length} Overture` : ""}`,
+  );
   console.log(
     `Bookshops: ${summary.total} (${summary.indie} indie) | website ${summary.withWebsite} | phone ${summary.withPhone} | email ${summary.withEmail} | social ${summary.withSocial}`,
+  );
+  console.log(
+    `Sources: OSM ${summary.withOsm} | Overture ${summary.withOverture} | both ${summary.both}`,
   );
   console.log(
     `Carried over enrichment for ${mergedEnrichment} records${staleEnrichment ? `, dropped ${staleEnrichment} stale (website changed)` : ""}`,

@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import {
   EXPORTED_FIELDS,
   csvEscape,
+  decodeCfEmail,
   directoryDigest,
   extractEmails,
   extractSocials,
   findContactLinks,
+  findContactLinksInSitemap,
   haversineMeters,
   isChain,
   isTransientError,
@@ -14,6 +16,7 @@ import {
   loadStateShapes,
   mergeDuplicates,
   normalizeName,
+  normalizeOvertureRecord,
   normalizeState,
   normalizeUrl,
   parseAddress,
@@ -67,6 +70,8 @@ test("flags chains by brand tag or known name", () => {
   assert.equal(isChain({ brand: "Barnes & Noble" }, "Barnes & Noble"), true);
   assert.equal(isChain({}, "Barnes & Noble #2214"), true);
   assert.equal(isChain({}, "Half Price Books"), true);
+  assert.equal(isChain({}, "Mardel Christian and Education"), true);
+  assert.equal(isChain({}, "Calendar Club"), true);
   assert.equal(isChain({ "brand:wikidata": "Q123" }, "Corner Books"), true);
   assert.equal(isChain({}, "Brookline Booksmith"), false);
 });
@@ -335,4 +340,117 @@ test("keeps the exported column list unique and covers contact freshness", () =>
   assert.ok(columns.includes("description"));
   assert.ok(columns.includes("source"));
   assert.ok(columns.includes("osm_type"));
+});
+
+
+test("decodes Cloudflare email obfuscation", () => {
+  assert.equal(decodeCfEmail("2a43444c456a5942455a044f524b475a464f"), "info@shop.example");
+  assert.equal(decodeCfEmail(""), null);
+  assert.equal(decodeCfEmail("not-hex"), null);
+});
+
+test("finds bracketed and Cloudflare-obfuscated addresses in HTML", () => {
+  const html = `
+    <a href="/cdn-cgi/l/email-protection#2a43444c456a5942455a044f524b475a464f">Email us</a>
+    <p>orders [at] cedar [dot] example</p>
+  `;
+  assert.deepEqual(extractEmails(html).sort(), ["info@shop.example", "orders@cedar.example"]);
+});
+
+test("finds contact pages in a sitemap and stays on the same site", () => {
+  const xml = `<?xml version="1.0"?><urlset>
+    <url><loc>https://cedar.example/contact-us</loc></url>
+    <url><loc>https://cedar.example/blog/new-arrivals</loc></url>
+    <url><loc>https://other.example/about</loc></url>
+  </urlset>`;
+  assert.deepEqual(findContactLinksInSitemap(xml, "https://www.cedar.example/"), [
+    "https://cedar.example/contact-us",
+  ]);
+});
+
+test("normalises an Overture place and keeps its dataset provenance", () => {
+  const record = normalizeOvertureRecord(
+    {
+      id: "abc",
+      name: "Cedar Books",
+      lat: 45.52,
+      lon: -122.68,
+      websites: ["cedar.example/"],
+      phones: ["+1 503 555 1212"],
+      emails: ["HI@CEDAR.EXAMPLE"],
+      socials: ["https://instagram.com/cedarbooks"],
+      street: "1 Main St",
+      city: "Portland",
+      region: "US-OR",
+      postcode: "97201",
+      brand: null,
+    },
+    null,
+    "2026-11-18.0",
+  );
+  assert.equal(record.id, "overture-abc");
+  assert.equal(record.state, "OR");
+  assert.equal(record.website, "https://cedar.example");
+  assert.equal(record.email, "hi@cedar.example");
+  assert.equal(record.emailSource, "overture");
+  assert.equal(record.instagram, "https://instagram.com/cedarbooks");
+  assert.equal(record.isIndie, 1);
+  assert.equal(record.checkedAt, "2026-11-18");
+  assert.equal(
+    normalizeOvertureRecord({ id: "closed", name: "Closed Books", lat: 1, lon: 1, operatingStatus: "permanently_closed" }),
+    null,
+  );
+  assert.equal(
+    normalizeOvertureRecord({ id: "fair", name: "Scholastic Book Fairs", lat: 1, lon: 1 }),
+    null,
+  );
+  assert.equal(
+    normalizeOvertureRecord({ id: "adult", name: "Downtown Adult Books", lat: 1, lon: 1 }),
+    null,
+  );
+  assert.equal(
+    normalizeOvertureRecord({ id: "generic", name: "Bookstore", lat: 1, lon: 1 }),
+    null,
+  );
+});
+
+test("keeps both sources when an OSM and Overture listing merge", () => {
+  const base = {
+    city: "Portland",
+    state: "OR",
+    street: null,
+    unit: null,
+    postcode: null,
+    phone: null,
+    email: null,
+    instagram: null,
+    facebook: null,
+    openingHours: null,
+    website: null,
+    checkedAt: null,
+  };
+  const osm = {
+    ...base,
+    id: "osm-node-1",
+    name: "Cedar Books",
+    lat: 45.52,
+    lon: -122.68,
+    source: "osm",
+    sourceUrl: "https://www.openstreetmap.org/node/1",
+  };
+  const overture = {
+    ...base,
+    id: "overture-abc",
+    name: "Cedar Books",
+    lat: 45.5202,
+    lon: -122.68,
+    email: "hi@cedar.example",
+    source: "overture",
+    sourceUrl: "https://explore.overturemaps.org/",
+  };
+  const { records } = mergeDuplicates([osm, overture]);
+  assert.equal(records.length, 1);
+  assert.equal(records[0].source, "osm+overture");
+  assert.equal(records[0].sourceUrl, "https://www.openstreetmap.org/node/1");
+  assert.equal(records[0].email, "hi@cedar.example");
 });

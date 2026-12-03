@@ -73,10 +73,12 @@ The separate `events.html` page already demonstrates city and date filtering wit
 A separate, source-specific pipeline builds a US-wide bookstore directory for partnership outreach. It is documented in `data/README.md`:
 
 ```bash
-node scripts/fetch-bookstores.mjs    # harvest shop=books from OpenStreetMap
-node scripts/build-directory.mjs     # normalise, dedupe, classify and report
-node scripts/directory-sync.mjs      # one command: rebuild, enrich, reseed, verify
-node scripts/outreach-batch.mjs      # next outreach batch, with a suppression log
+node scripts/fetch-bookstores.mjs          # harvest shop=books from OpenStreetMap
+python3 scripts/fetch-overture.py           # harvest bookstores from Overture Maps Places
+python3 scripts/fetch-overture.py --from-parquet=/tmp/overture-lite.parquet  # import a lean export
+node scripts/enrich-contacts.mjs --deep     # second contact pass: sitemaps + contact paths
+node scripts/directory-sync.mjs             # one command: rebuild, enrich, reseed, verify
+node scripts/outreach-batch.mjs             # next outreach batch, with a suppression log
 ```
 
-`directory-sync` hashes every exported field of every row in JSON, CSV, SQL and the database, checks the report's summary and its full per-state table, and exits non-zero if anything differs. It refuses to replace a much larger directory with a partial harvest unless `--allow-shrink` is passed. Run the tests with `node --test test/`. Without the application backend's Wrangler config it seeds and verifies a stand-alone `data/directory.sqlite`, created on demand. The harvest is OpenStreetMap's coverage (ODbL 1.0: attribution is required, and a published derived database stays ODbL), not a census of every US bookstore. The rows land in `bookstore_directory` (`migrations/0005_bookstore_directory.sql`), which is loaded through `directory-sync` once the application backend and its D1 binding are checked out.
+`directory-sync` hashes every exported field of every row in JSON, CSV, SQL and the database, checks the report's summary and its full per-state table, and exits non-zero if anything differs. It refuses to replace a much larger directory with a partial harvest unless `--allow-shrink` is passed. Run the tests with `node --test test/`. Without the application backend's Wrangler config it seeds and verifies a stand-alone `data/directory.sqlite`, created on demand. OSM is ODbL 1.0 (attribution is required, and a published derived database stays ODbL); Overture Maps Places is CDLA-Permissive 2.0 for Meta/Microsoft records and Apache-2.0 for Foursquare records, but a combined database must still stay ODbL. This is the two datasets' coverage, not a census of every US bookstore. The rows land in `bookstore_directory` (`migrations/0005_bookstore_directory.sql`), which is loaded through `directory-sync` once the application backend and its D1 binding are checked out.
