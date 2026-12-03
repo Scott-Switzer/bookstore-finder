@@ -38,7 +38,7 @@ rather than silently ignored.
   public page, so `source_url` points at the dataset browser and the GERS id stays in `id`.
   Needs `duckdb` with the httpfs/spatial extensions: `python3 -m pip install duckdb`.
   A full-row national scan is slow. `--export-lite` writes a reproducible lean, bbox-first
-  Parquet export (`id, name, websites, emails, city, postcode, lon, lat`), and
+  Parquet export (`id, name, websites, emails, city, postcode, brand, lon, lat`), and
   `--from-parquet` imports it in seconds. Lean rows have no street address, phone or social
   profile; the city and postcode come from Overture's address and can be absent. Those rows are
   marked `source: overture` and `emailSource: overture`; they are not site-verified.

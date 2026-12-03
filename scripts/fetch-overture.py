@@ -175,10 +175,10 @@ def count_by_region(con: duckdb.DuckDBPyConnection, release: str, min_confidence
         count(*) FILTER (WHERE websites IS NOT NULL AND len(websites) > 0) AS with_web,
         count(*) FILTER (WHERE socials IS NOT NULL AND len(socials) > 0) AS with_social
       FROM read_parquet('{S3_GLOB.format(release=release)}', hive_partitioning=1)
-      WHERE (list_contains(taxonomy.hierarchy, 'bookstore') OR taxonomy.primary = 'bookstore')
+      WHERE {us_bbox_clause()}
+        AND (list_contains(taxonomy.hierarchy, 'bookstore') OR taxonomy.primary = 'bookstore')
         AND confidence >= ?
         AND (operating_status IS NULL OR operating_status <> 'permanently_closed')
-        AND {us_bbox_clause()}
       GROUP BY 1
       ORDER BY n DESC
     """
@@ -209,6 +209,7 @@ def export_lite(con: duckdb.DuckDBPyConnection, path: Path, min_confidence: floa
       COPY (
         SELECT id, names.primary AS name, websites, emails,
                addresses[1].locality AS city, addresses[1].postcode AS postcode,
+               brand.names.primary AS brand,
                ST_X(geometry) AS lon, ST_Y(geometry) AS lat
         FROM read_parquet('{S3_GLOB.format(release=release)}', hive_partitioning=1)
         WHERE {us_bbox_clause()}
@@ -300,7 +301,10 @@ def normalize_row(row, shapes):
 def normalize_lite_row(row, shapes):
     """Normalise the lean export, with optional city and postcode."""
     values = list(row)
-    if len(values) >= 8:
+    brand = None
+    if len(values) >= 9:
+        place_id, name, websites, emails, city, postcode, brand, lon, lat = values[:9]
+    elif len(values) >= 8:
         place_id, name, websites, emails, city, postcode, lon, lat = values[:8]
     else:
         place_id, name, websites, emails, lon, lat = values[:6]
@@ -319,6 +323,7 @@ def normalize_lite_row(row, shapes):
         "emails": emails or [],
         "city": str(city).strip() if city else None,
         "postcode": str(postcode).strip() if postcode else None,
+        "brand": str(brand).strip() if brand else None,
         "state": state,
         "licenses": [],
     }
@@ -377,6 +382,9 @@ def main() -> int:
         return 1
 
     started = time.time()
+    if args.from_parquet and args.export_lite:
+        print("Choose either --export-lite or --from-parquet, not both.", file=sys.stderr)
+        return 1
     if args.from_parquet:
         con = duckdb.connect()
         rows = con.execute("SELECT * FROM read_parquet(?)", [str(args.from_parquet)]).fetchall()
@@ -398,9 +406,6 @@ def main() -> int:
 
     con = connect(args.release)
     if args.export_lite:
-        if args.from_parquet:
-            print("Choose either --export-lite or --from-parquet, not both.", file=sys.stderr)
-            return 1
         export_lite(con, args.export_lite, args.min_confidence, args.release)
         print(f"Elapsed {time.time() - started:.1f}s")
         return 0
