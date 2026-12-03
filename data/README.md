@@ -10,7 +10,8 @@ node scripts/fetch-bookstores.mjs               # one US-wide Overpass query; re
 node scripts/fetch-bookstores.mjs --states      # one query per state/territory (authoritative, slower)
 python3 scripts/fetch-overture.py               # Overture Places bookstores, one file per state
 python3 scripts/fetch-overture.py --count       # count Overture candidates without writing
-python3 scripts/fetch-overture.py --from-parquet=/tmp/overture-lite.parquet  # import a lean export
+python3 scripts/fetch-overture.py --export-lite=/tmp/overture-city.parquet  # write a lean export
+python3 scripts/fetch-overture.py --from-parquet=/tmp/overture-city.parquet  # import that export
 node scripts/fetch-bookstores.mjs --states --only=NY,CA
 node scripts/build-directory.mjs                # normalise + dedupe + report
 node scripts/directory-sync.mjs                 # one command: rebuild, enrich, reseed, verify
@@ -33,12 +34,13 @@ rather than silently ignored.
   public S3 GeoParquet) and writes one `data/overture-us/US-XX.json` per state. It keeps
   records whose taxonomy contains `bookstore`, drops `permanently_closed` places and anything
   below the confidence floor (default 0.6), assigns a state from the address region or a
-  point-in-polygon fallback. Overture has no per-place
+  point-in-polygon fallback; `--export-lite` also carries city and postcode. Overture has no per-place
   public page, so `source_url` points at the dataset browser and the GERS id stays in `id`.
   Needs `duckdb` with the httpfs/spatial extensions: `python3 -m pip install duckdb`.
-  A full-row national scan is slow; `--from-parquet` imports a lean, bbox-first export
-  (`id, name, websites, emails, lon, lat`) in seconds. Lean rows have no street address, city,
-  phone or social profile, so the report is state-level for Overture-only shops. Those rows are
+  A full-row national scan is slow. `--export-lite` writes a reproducible lean, bbox-first
+  Parquet export (`id, name, websites, emails, city, postcode, lon, lat`), and
+  `--from-parquet` imports it in seconds. Lean rows have no street address, phone or social
+  profile; the city and postcode come from Overture's address and can be absent. Those rows are
   marked `source: overture` and `emailSource: overture`; they are not site-verified.
 - `data/us-states.geojson` holds the 50 states, DC and the five territories from the US Census
   TIGERweb state boundaries (public domain, simplified for point-in-polygon checks), used only

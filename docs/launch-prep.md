@@ -9,32 +9,47 @@ state, not a send history.
 | Measure | Count |
 | --- | ---: |
 | Bookshops | 19,144 |
-| Independent | 15,730 |
-| Chain | 3,414 |
+| Independent | 15,644 |
+| Chain | 3,500 |
 | Sourced from OpenStreetMap | 5,384 |
 | Sourced from Overture Maps Places | 16,538 |
 | Listed in both | 2,778 |
+| Overture-only (not matched to OSM) | 13,760 |
+| With a city | 17,702 (92%) |
 | With a website | 15,105 |
 | With a phone | 1,938 |
-| With an email | 10,843 (9,459 independent) |
-| Email verified on the shop's own site | 575 |
-| With a social profile | 984 |
+| With an email | 10,841 (9,422 independent) |
+| Email found on the shop's own site | 550 |
+| Email supplied by Overture (unverified) | 9,815 |
+| Email from OSM tags | 476 |
+| With a social profile | 958 |
 | Reachable by any channel | 16,376 |
 | No email, website or phone | 2,768 |
-| Eligible for outreach (indie + email, after suppression) | 9,428 |
-| Overture-only (not matched to OSM) | 13,760 |
-| Email supplied by Overture (unverified) | 8,725 |
+| Eligible for outreach (indie + email, after suppression) | 9,391 |
 
 The gap is not evenly spread. The strongest states already have enough shops for a credible city
 guide; the weakest combine small absolute counts with low email coverage:
 
-- **Strongest email states:** Michigan 60% (392 of 651), Illinois 58% (403 of 689), Pennsylvania 58% (488 of 836), New York 57% (745 of 1,304), Ohio 56% (370 of 660), Texas 55% (681 of 1,244)
-- **Largest coverage gaps:** Hawaii 41% (29 of 71), Washington DC 45% (32 of 71), Arizona 48% (154 of 320); by absolute count, California has 1,042 shops without an email, Texas 563, New York 559, Florida 471 and Pennsylvania 348
+- **Strongest email states:** Michigan 60% (392 of 651), Illinois 58% (402 of 689), Pennsylvania 58% (488 of 836), New York 57% (745 of 1,304), Ohio 56% (370 of 660), Texas 55% (681 of 1,244)
+- **Largest coverage gaps:** Hawaii 41% (29 of 71), Washington DC 44% (31 of 71), Arizona 48% (154 of 320); by absolute count, California has 1,042 shops without an email, Texas 563, New York 559, Florida 471 and Pennsylvania 348
 
 This is enough to begin shop and association conversations. It is not enough to call the
-directory a national census, and it is not yet enough to email at scale: only 575 emails were
-verified on the shop's own site, while 8,725 came from Overture and have not been checked against
-the shop. Treat the 9,428 outreach rows as a verification queue, not a send list.
+directory a national census, and it is not yet enough to email at scale: only 550 emails were
+found on the shop's own site, while 9,815 came from Overture and 476 from OSM tags. Treat the
+9,391 outreach rows as a verification queue, not a send list.
+
+**First three launch markets, chosen from the data:**
+
+| Market | Shops | Independent | Email | Site-found |
+| --- | ---: | ---: | ---: | ---: |
+| Seattle, WA | 118 | 104 | 80 | 28 |
+| New York, NY | 291 | 269 | 177 | 16 |
+| Chicago, IL | 187 | 165 | 110 | 14 |
+
+Seattle, New York and Chicago each already have at least 10 site-found emails, so they can carry a
+first city guide without pretending the rest of the country is ready. Portland, OR (10 site-found)
+is the next alternate. City-level coverage is 17,702 of 19,144 shops (92%); the 1,442 without a
+city are a state-level tail.
 
 ## What readers need
 
@@ -123,7 +138,8 @@ What we give the shop:
 - [ ] Claim and report flows that do not require an account to submit.
 - [ ] Email compliance deferred: if anyone sends, they need CAN-SPAM headers, a postal address,
       an opt-out honoured within 10 business days, SPF/DKIM/DMARC, and a suppression process.
-- [ ] No claim of "verified" unless a human or the shop confirmed it.
+- [ ] No claim of "verified" unless a human or the shop confirmed it; the 550 site-found
+      emails are a first pass, not human confirmation.
 
 ### Product
 
@@ -144,7 +160,8 @@ What we give the shop:
 
 ### Growth
 
-- [ ] Three city-guide templates with 10+ verified shops each.
+- [ ] Three city-guide templates, starting with Seattle, New York and Chicago (10+ site-found
+      shops each).
 - [ ] 25–50 claimed shops and 10 submitted events before a public launch.
 - [ ] Five association conversations and three signed pilot partners.
 - [ ] A newsletter waitlist, not a send schedule.
@@ -160,10 +177,9 @@ What we give the shop:
 
 ## Data roadmap
 
-1. **Now:** the deep crawl and the Overture US extract are complete. QA low-confidence
-   Overture records and verify the 8,725 dataset-supplied emails (MX check, then a manual or
-   site check). Treat Overture-only rows as unverified until a second source or the shop
-   confirms them.
+1. **Now:** the deep crawl, the Overture US extract and its city/postcode pass are complete.
+   Verify the 9,815 dataset-supplied emails (MX check, then a manual or site check). Treat
+   Overture-only rows as unverified until a second source or the shop confirms them.
 2. **Next:** cross-source dedupe review; closure checks on Overture `operating_status` and
    OSM `check_date`; add a state-level gap report to every build.
 3. **Then:** opt-in member lists from regional associations; Wikidata (CC0) for notable shops
@@ -181,20 +197,21 @@ What we give the shop:
 | 7–8 | Association packets and Bookshop.org/Libro.fm link test | 5 conversations, 3 pilots |
 | 9–12 | City-guide templates and a 100-reader soft beta | Retention and contribution data |
 
-**Launch gate:** at least 10 verified shops in each of three launch cities, 1,000 site-verified
-emails (currently 575) and 25% of the directory reachable by any email, 50 claimed listings,
-three partner organizations, legal pages live, and a data refresh within the last 30 days. Until then, keep improving coverage rather than opening
+**Launch gate:** at least 10 site-found shops in each of Seattle, New York and Chicago
+(currently 28, 16 and 14), 1,000 site-found emails in total (currently 550), 25% of the
+directory reachable by any email (currently 57%), 50 claimed listings, three partner
+organizations, legal pages live, and a data refresh within the last 30 days. Until then, keep improving coverage rather than opening
 the doors.
 
 ## Open questions
 
-1. Which three cities are the launch market: the original Singapore/New York/Chicago prototype,
-   or the strongest US states in this directory?
+1. Which of Seattle, New York and Chicago gets the first city-guide build, and does the original
+   Singapore prototype stay separate from this US directory?
 2. Is the first product a consumer map or an owner-facing claim/events tool? The claim flow may
    be the better first release because it improves the data and creates partnerships.
 3. Who owns email sending and compliance? Keep it outside this repository until that owner and
    the domain authentication exist.
 4. What is the editorial standard for "independent"? A shop can be independent and still be
    classified as a chain by a brand tag; publish the rule and allow correction.
-5. How much of Overture's low-confidence tail is acceptable? Start with a reviewed subset, not
-   every row the dataset returns.
+5. What share of the 13,760 Overture-only rows needs a second-source spot check before launch?
+   The current extract already applies a 0.6 confidence floor; it is not a reviewed subset.

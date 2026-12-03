@@ -8,13 +8,16 @@ state (address region first, point-in-polygon fallback) and writes one compact
 JSON file per state under data/overture-us/.
 
 Data licences differ per source record: CDLA-Permissive-2.0 for Meta/Microsoft,
-Apache-2.0 for Foursquare, CC0 for some others. The output records the licence
-set so a rebuild can carry the attribution through.
+Apache-2.0 for Foursquare, CC0 for some others. The dataset-level licences are
+recorded in the coverage report; the compact per-state output does not repeat
+a per-record licence it cannot verify from the lean export.
 
     python3 scripts/fetch-overture.py --count
     python3 scripts/fetch-overture.py
     python3 scripts/fetch-overture.py --min-confidence=0.5
     python3 scripts/fetch-overture.py --release=2026-10-21.0
+    python3 scripts/fetch-overture.py --export-lite=/tmp/overture-lite.parquet
+    python3 scripts/fetch-overture.py --from-parquet=/tmp/overture-lite.parquet
 
 Needs: duckdb (with httpfs/spatial extensions) and pyarrow. The release is
 pinned; pass --release to move to a newer Overture release.
@@ -193,6 +196,34 @@ def count_by_region(con: duckdb.DuckDBPyConnection, release: str, min_confidence
     return rows
 
 
+def export_lite(con: duckdb.DuckDBPyConnection, path: Path, min_confidence: float, release: str):
+    """Write the reproducible lean extract used by --from-parquet.
+
+    The bounding-box predicate must come first so DuckDB pushes it into the
+    Parquet scan; putting the category predicate first makes a national scan
+    take tens of minutes instead of a few.
+    """
+    path.parent.mkdir(parents=True, exist_ok=True)
+    escaped = str(path).replace("'", "''")
+    query = f"""
+      COPY (
+        SELECT id, names.primary AS name, websites, emails,
+               addresses[1].locality AS city, addresses[1].postcode AS postcode,
+               ST_X(geometry) AS lon, ST_Y(geometry) AS lat
+        FROM read_parquet('{S3_GLOB.format(release=release)}', hive_partitioning=1)
+        WHERE {us_bbox_clause()}
+          AND (taxonomy.primary = 'bookstore' OR list_contains(taxonomy.hierarchy, 'bookstore'))
+          AND confidence >= ?
+          AND (operating_status IS NULL OR operating_status NOT IN ('closed', 'permanently_closed'))
+          AND names.primary IS NOT NULL
+      ) TO '{escaped}' (FORMAT PARQUET)
+    """
+    con.execute(query, [min_confidence])
+    total = con.execute("SELECT count(*) FROM read_parquet(?)", [str(path)]).fetchone()[0]
+    print(f"Wrote {total:,} lean rows to {path}", flush=True)
+    return total
+
+
 def harvest(con: duckdb.DuckDBPyConnection, release: str, min_confidence: float):
     query = f"""
       SELECT
@@ -213,11 +244,11 @@ def harvest(con: duckdb.DuckDBPyConnection, release: str, min_confidence: float)
         ST_X(geometry) AS lon,
         ST_Y(geometry) AS lat
       FROM read_parquet('{S3_GLOB.format(release=release)}', hive_partitioning=1)
-      WHERE (list_contains(taxonomy.hierarchy, 'bookstore') OR taxonomy.primary = 'bookstore')
+      WHERE {us_bbox_clause()}
+        AND (list_contains(taxonomy.hierarchy, 'bookstore') OR taxonomy.primary = 'bookstore')
         AND confidence >= ?
         AND (operating_status IS NULL OR operating_status <> 'permanently_closed')
         AND names.primary IS NOT NULL
-        AND {us_bbox_clause()}
     """
     rows = con.execute(query, [min_confidence]).fetchall()
     print(f"Overture returned {len(rows):,} candidate rows", flush=True)
@@ -267,8 +298,13 @@ def normalize_row(row, shapes):
 
 
 def normalize_lite_row(row, shapes):
-    """Normalise the lean export (id, name, websites, emails, lon, lat)."""
-    place_id, name, websites, emails, lon, lat = row
+    """Normalise the lean export, with optional city and postcode."""
+    values = list(row)
+    if len(values) >= 8:
+        place_id, name, websites, emails, city, postcode, lon, lat = values[:8]
+    else:
+        place_id, name, websites, emails, lon, lat = values[:6]
+        city, postcode = None, None
     if not name or lat is None or lon is None:
         return None
     state = state_for_point(float(lat), float(lon), shapes)
@@ -281,6 +317,8 @@ def normalize_lite_row(row, shapes):
         "lon": round(float(lon), 6),
         "websites": websites or [],
         "emails": emails or [],
+        "city": str(city).strip() if city else None,
+        "postcode": str(postcode).strip() if postcode else None,
         "state": state,
         "licenses": [],
     }
@@ -327,6 +365,11 @@ def main() -> int:
         type=Path,
         help="import a lean Parquet export instead of scanning Overture S3",
     )
+    parser.add_argument(
+        "--export-lite",
+        type=Path,
+        help="write a reproducible lean Parquet export and exit",
+    )
     args = parser.parse_args()
 
     if not SHAPES_PATH.exists():
@@ -336,10 +379,7 @@ def main() -> int:
     started = time.time()
     if args.from_parquet:
         con = duckdb.connect()
-        rows = con.execute(
-            "SELECT id, name, websites, emails, lon, lat FROM read_parquet(?)",
-            [str(args.from_parquet)],
-        ).fetchall()
+        rows = con.execute("SELECT * FROM read_parquet(?)", [str(args.from_parquet)]).fetchall()
         shapes = load_shapes()
         records = []
         for row in rows:
@@ -357,6 +397,13 @@ def main() -> int:
         return 0
 
     con = connect(args.release)
+    if args.export_lite:
+        if args.from_parquet:
+            print("Choose either --export-lite or --from-parquet, not both.", file=sys.stderr)
+            return 1
+        export_lite(con, args.export_lite, args.min_confidence, args.release)
+        print(f"Elapsed {time.time() - started:.1f}s")
+        return 0
     if args.count:
         count_by_region(con, args.release, args.min_confidence)
         print(f"elapsed {time.time() - started:.1f}s")

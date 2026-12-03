@@ -49,6 +49,9 @@ function normalizeElement(element, stateCode) {
   const address = parseAddress(tags);
   const website = normalizeUrl(tags.website || tags["contact:website"]);
   const chain = isChain(tags, name);
+  const email = isUsableEmail(tags.email || tags["contact:email"])
+    ? String(tags.email || tags["contact:email"]).trim().toLowerCase()
+    : null;
 
   return {
     id: `osm-${element.type}-${element.id}`,
@@ -64,9 +67,7 @@ function normalizeElement(element, stateCode) {
     lon: Number(lon.toFixed(6)),
     website,
     phone: tags.phone || tags["contact:phone"] || null,
-    email: isUsableEmail(tags.email || tags["contact:email"])
-      ? String(tags.email || tags["contact:email"]).trim().toLowerCase()
-      : null,
+    email,
     instagram: tags["contact:instagram"] || null,
     facebook: tags["contact:facebook"] || null,
     openingHours: tags.opening_hours || null,
@@ -76,6 +77,7 @@ function normalizeElement(element, stateCode) {
     source: "osm",
     sourceUrl: `https://www.openstreetmap.org/${element.type}/${element.id}`,
     checkedAt: tags.check_date || null,
+    emailSource: email ? "osm" : null,
   };
 }
 
@@ -202,6 +204,7 @@ function loadOvertureRecords() {
 function summarize(records) {
   const total = records.length;
   const indie = records.filter((record) => record.isIndie === 1);
+  const withCity = records.filter((record) => record.city).length;
   const withWebsite = records.filter((record) => record.website).length;
   const withPhone = records.filter((record) => record.phone).length;
   const withEmail = records.filter((record) => record.email).length;
@@ -215,6 +218,12 @@ function summarize(records) {
     (record) => record.emailSource === "homepage" || record.emailSource === "contact-page",
   ).length;
   const withDatasetEmail = records.filter((record) => record.emailSource === "overture").length;
+  const withOsmEmail = records.filter((record) => record.emailSource === "osm").length;
+  const withUnknownEmail = records.filter(
+    (record) =>
+      record.email &&
+      !["homepage", "contact-page", "overture", "osm"].includes(record.emailSource),
+  ).length;
   const parts = (record) => String(record.source || "").split("+");
   const withOsm = records.filter((record) => parts(record).includes("osm")).length;
   const withOverture = records.filter((record) => parts(record).includes("overture")).length;
@@ -227,11 +236,14 @@ function summarize(records) {
   return {
     total,
     indie: indie.length,
+    withCity,
     withWebsite,
     withPhone,
     withEmail,
     withEnrichedEmail,
     withDatasetEmail,
+    withOsmEmail,
+    withUnknownEmail,
     withSocial,
     withAnyContact,
     withHours,
@@ -246,9 +258,10 @@ function byState(records) {
   const map = new Map();
   for (const record of records) {
     const key = record.state || "??";
-    if (!map.has(key)) map.set(key, { state: key, total: 0, indie: 0, email: 0, website: 0 });
+    if (!map.has(key)) map.set(key, { state: key, total: 0, indie: 0, email: 0, website: 0, city: 0 });
     const entry = map.get(key);
     entry.total += 1;
+    if (record.city) entry.city += 1;
     if (record.isIndie === 1) entry.indie += 1;
     if (record.email) entry.email += 1;
     if (record.website) entry.website += 1;
@@ -277,6 +290,8 @@ function buildReport({
     `Generated ${new Date().toISOString()} from ${totalFiles} harvest file${totalFiles === 1 ? "" : "s"} (${osmFiles.length} OpenStreetMap, ${overtureFiles.length} Overture Maps Places).`,
     "",
     "This is **OpenStreetMap and Overture Maps Places coverage**, not a census of every US bookshop.",
+    "Overture-only rows come from a lean extract with no city, phone or social fields; they are",
+    "state-level and have not been checked against the shop.",
     "Stores missing from both datasets, association members that are not mapped, and shops not",
     "categorized as a bookstore are absent. The ABA member directory is the next source to add.",
     "",
@@ -291,12 +306,15 @@ function buildReport({
     `- Sourced from Overture Maps Places: ${summary.withOverture}`,
     `- Listed in both sources: ${summary.both}`,
     `- Overture-only records (not yet matched to OSM): ${summary.overtureOnly}`,
+    `- With a city: ${summary.withCity} (${percent(summary.withCity, summary.total)})`,
     `- With a website: ${summary.withWebsite} (${percent(summary.withWebsite, summary.total)})`,
-    `- With a phone: ${summary.withPhone} (${percent(summary.withPhone, summary.total)})`,
+    `- With a phone (OSM or site-enriched; lean Overture rows omit phones): ${summary.withPhone} (${percent(summary.withPhone, summary.total)})`,
     `- With an email (OSM, a licensed dataset, or the shop's own site): ${summary.withEmail} (${percent(summary.withEmail, summary.total)})`,
-    `- Email verified on the shop's own site: ${summary.withEnrichedEmail}`,
+    `- Email found on the shop's own site (not human-confirmed): ${summary.withEnrichedEmail}`,
     `- Email supplied by Overture Maps Places: ${summary.withDatasetEmail}`,
-    `- With a social profile (OSM, dataset or site-enriched): ${summary.withSocial} (${percent(summary.withSocial, summary.total)})`,
+    `- Email from OSM tags: ${summary.withOsmEmail}`,
+    `- Email with no recorded source: ${summary.withUnknownEmail}`,
+    `- With a social profile (OSM or site-enriched; lean Overture rows omit socials): ${summary.withSocial} (${percent(summary.withSocial, summary.total)})`,
     `- Reachable somehow (web, phone, email, social): ${summary.withAnyContact} (${percent(summary.withAnyContact, summary.total)})`,
     `- With opening hours: ${summary.withHours} (${percent(summary.withHours, summary.total)})`,
     `- Duplicate listings merged: ${mergedCount}`,
@@ -305,10 +323,11 @@ function buildReport({
     "",
     "## By state",
     "",
-    "| State | Shops | Independent | Website | Email |",
-    "| --- | ---: | ---: | ---: | ---: |",
+    "| State | Shops | Independent | City | Website | Email |",
+    "| --- | ---: | ---: | ---: | ---: | ---: |",
     ...stateRows.map(
-      (row) => `| ${row.state} | ${row.total} | ${row.indie} | ${row.website} | ${row.email} |`,
+      (row) =>
+        `| ${row.state} | ${row.total} | ${row.indie} | ${row.city} | ${row.website} | ${row.email} |`,
     ),
     "",
     "## Harvest freshness",

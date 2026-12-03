@@ -75,7 +75,8 @@ A separate, source-specific pipeline builds a US-wide bookstore directory for pa
 ```bash
 node scripts/fetch-bookstores.mjs          # harvest shop=books from OpenStreetMap
 python3 scripts/fetch-overture.py           # harvest bookstores from Overture Maps Places
-python3 scripts/fetch-overture.py --from-parquet=/tmp/overture-lite.parquet  # import a lean export
+python3 scripts/fetch-overture.py --export-lite=/tmp/overture-city.parquet  # write a lean export
+python3 scripts/fetch-overture.py --from-parquet=/tmp/overture-city.parquet  # import that export
 node scripts/enrich-contacts.mjs --deep     # second contact pass: sitemaps + contact paths
 node scripts/directory-sync.mjs             # one command: rebuild, enrich, reseed, verify
 node scripts/outreach-batch.mjs             # next outreach batch, with a suppression log

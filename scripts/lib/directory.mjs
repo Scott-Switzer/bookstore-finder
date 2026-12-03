@@ -223,7 +223,9 @@ export function normalizeOvertureRecord(raw, fallbackState = null, release = nul
     source: "overture",
     // Overture has no per-place public page; the GERS id is the stable record.
     sourceUrl: "https://explore.overturemaps.org/",
-    checkedAt: release ? String(release).slice(0, 10) : null,
+    // The release date is not a shop check; leave the freshness field empty
+    // for dataset-only rows instead of implying a visit.
+    checkedAt: null,
     emailSource: email ? "overture" : null,
   };
 }
@@ -293,6 +295,13 @@ export const CHAINS = [
   "adventist book center",
   "lifeway",
   "2nd & charles",
+  "2nd and charles",
+  "hastings",
+  "copperfield's books",
+  "copperfields books",
+  "tattered cover",
+  "walls of books",
+  "coliseum of comics",
   "book world",
   "book rack",
   "book exchange",
@@ -354,8 +363,14 @@ function mergeRecords(cluster) {
   for (const record of cluster) {
     if (record === primary) continue;
     for (const field of Object.keys(primary)) {
+      if (field === "emailSource") continue;
       if (merged[field] === null || merged[field] === undefined || merged[field] === "") {
-        if (record[field] !== null && record[field] !== undefined && record[field] !== "") merged[field] = record[field];
+        if (record[field] !== null && record[field] !== undefined && record[field] !== "") {
+          merged[field] = record[field];
+          // The address and its provenance must travel together; a generic
+          // field copy would leave an Overture email with no source.
+          if (field === "email") merged.emailSource = record.emailSource || null;
+        }
       }
     }
   }

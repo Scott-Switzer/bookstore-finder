@@ -395,7 +395,7 @@ test("normalises an Overture place and keeps its dataset provenance", () => {
   assert.equal(record.emailSource, "overture");
   assert.equal(record.instagram, "https://instagram.com/cedarbooks");
   assert.equal(record.isIndie, 1);
-  assert.equal(record.checkedAt, "2026-11-18");
+  assert.equal(record.checkedAt, null);
   assert.equal(
     normalizeOvertureRecord({ id: "closed", name: "Closed Books", lat: 1, lon: 1, operatingStatus: "permanently_closed" }),
     null,
@@ -437,6 +437,8 @@ test("keeps both sources when an OSM and Overture listing merge", () => {
     lon: -122.68,
     source: "osm",
     sourceUrl: "https://www.openstreetmap.org/node/1",
+    website: "https://cedar.example",
+    emailSource: null,
   };
   const overture = {
     ...base,
@@ -445,6 +447,7 @@ test("keeps both sources when an OSM and Overture listing merge", () => {
     lat: 45.5202,
     lon: -122.68,
     email: "hi@cedar.example",
+    emailSource: "overture",
     source: "overture",
     sourceUrl: "https://explore.overturemaps.org/",
   };
@@ -453,4 +456,5 @@ test("keeps both sources when an OSM and Overture listing merge", () => {
   assert.equal(records[0].source, "osm+overture");
   assert.equal(records[0].sourceUrl, "https://www.openstreetmap.org/node/1");
   assert.equal(records[0].email, "hi@cedar.example");
+  assert.equal(records[0].emailSource, "overture");
 });

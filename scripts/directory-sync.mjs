@@ -251,9 +251,10 @@ function byStateCounts(records) {
   const map = new Map();
   for (const record of records) {
     const key = record.state || "??";
-    if (!map.has(key)) map.set(key, { total: 0, indie: 0, website: 0, email: 0 });
+    if (!map.has(key)) map.set(key, { total: 0, indie: 0, website: 0, email: 0, city: 0 });
     const entry = map.get(key);
     entry.total += 1;
+    if (record.city) entry.city += 1;
     if (Number(record.isIndie) === 1) entry.indie += 1;
     if (record.website) entry.website += 1;
     if (record.email) entry.email += 1;
@@ -267,11 +268,14 @@ function reportSummary(report) {
     total: /Bookshops: \*\*(\d+)\*\* \(\d+ independent, \d+ chain\)/,
     indie: /Bookshops: \*\*\d+\*\* \((\d+) independent, \d+ chain\)/,
     chain: /Bookshops: \*\*\d+\*\* \(\d+ independent, (\d+) chain\)/,
+    city: /With a city: (\d+)/,
     website: /With a website: (\d+)/,
-    phone: /With a phone: (\d+)/,
+    phone: /With a phone[^:]*: (\d+)/,
     email: /With an email[^:]*: (\d+)/,
-    verified: /Email verified on the shop's own site: (\d+)/,
+    siteFound: /Email found on the shop's own site[^:]*: (\d+)/,
     datasetEmail: /Email supplied by Overture Maps Places: (\d+)/,
+    osmEmail: /Email from OSM tags: (\d+)/,
+    unknownEmail: /Email with no recorded source: (\d+)/,
     osm: /Sourced from OpenStreetMap: (\d+)/,
     overture: /Sourced from Overture Maps Places: (\d+)/,
     both: /Listed in both sources: (\d+)/,
@@ -528,13 +532,20 @@ const summary = {
   total: jsonRecords.length,
   indie: jsonRecords.filter((record) => Number(record.isIndie) === 1).length,
   chain: jsonRecords.filter((record) => Number(record.isIndie) !== 1).length,
+  city: jsonRecords.filter((record) => record.city).length,
   website: jsonRecords.filter((record) => record.website).length,
   phone: jsonRecords.filter((record) => record.phone).length,
   email: jsonRecords.filter((record) => record.email).length,
-  verified: jsonRecords.filter(
+  siteFound: jsonRecords.filter(
     (record) => record.emailSource === "homepage" || record.emailSource === "contact-page",
   ).length,
   datasetEmail: jsonRecords.filter((record) => record.emailSource === "overture").length,
+  osmEmail: jsonRecords.filter((record) => record.emailSource === "osm").length,
+  unknownEmail: jsonRecords.filter(
+    (record) =>
+      record.email &&
+      !["homepage", "contact-page", "overture", "osm"].includes(record.emailSource),
+  ).length,
   osm: jsonRecords.filter((record) => String(record.source || "").split("+").includes("osm"))
     .length,
   overture: jsonRecords.filter((record) =>
@@ -582,10 +593,10 @@ if (!reportRows) {
 }
 const seenStates = new Set();
 for (const cells of reportRows) {
-  if (cells.length !== 5) {
+  if (cells.length !== 6) {
     die(`Unexpected row in the report's state table: ${cells.join(" | ")}. Rebuild it.`);
   }
-  const [state, total, indie, website, email] = cells;
+  const [state, total, indie, city, website, email] = cells;
   const row = stateCounts.get(state);
   if (!row) {
     die(`The report lists ${state}, which is not in the directory. Rebuild it.`);
@@ -593,12 +604,13 @@ for (const cells of reportRows) {
   if (
     Number(total) !== row.total ||
     Number(indie) !== row.indie ||
+    Number(city) !== row.city ||
     Number(website) !== row.website ||
     Number(email) !== row.email
   ) {
     die(
-      `The report's ${state} row (${total} shops, ${indie} indie, ${website} websites, ${email} emails) ` +
-        `does not match the directory (${row.total}, ${row.indie}, ${row.website}, ${row.email}). Rebuild it.`,
+      `The report's ${state} row (${total} shops, ${indie} indie, ${city} cities, ${website} websites, ${email} emails) ` +
+        `does not match the directory (${row.total}, ${row.indie}, ${row.city}, ${row.website}, ${row.email}). Rebuild it.`,
     );
   }
   if (seenStates.has(state)) {
