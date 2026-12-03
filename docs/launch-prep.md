@@ -43,7 +43,7 @@ found on the shop's own site, while 9,820 came from Overture and 476 from OSM ta
 | Market | Shops | Independent | Email | Site-found |
 | --- | ---: | ---: | ---: | ---: |
 | Seattle, WA | 118 | 100 | 80 | 28 |
-| New York City (5 boroughs) | 427 | 365 | 249 | 24 |
+| New York City (5 boroughs) | 425 | 363 | 247 | 24 |
 | Chicago, IL | 187 | 160 | 110 | 14 |
 
 Seattle, New York City and Chicago each already have at least 10 site-found emails, so they can
