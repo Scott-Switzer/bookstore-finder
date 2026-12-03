@@ -275,7 +275,6 @@ def normalize_row(row, shapes):
         state = state_for_point(float(lat), float(lon), shapes)
     if not state:
         return None
-    licenses = []
     return {
         "id": place_id,
         "name": str(name).strip(),
@@ -294,7 +293,6 @@ def normalize_row(row, shapes):
         "brand": brand,
         "confidence": float(confidence) if confidence is not None else None,
         "operatingStatus": operating_status,
-        "licenses": licenses,
     }
 
 
@@ -325,7 +323,6 @@ def normalize_lite_row(row, shapes):
         "postcode": str(postcode).strip() if postcode else None,
         "brand": str(brand).strip() if brand else None,
         "state": state,
-        "licenses": [],
     }
 
 
@@ -342,8 +339,6 @@ def write_state_files(records, release: str, out_dir: Path, fetched_at: str):
             "release": release,
             "state": state,
             "fetchedAt": fetched_at,
-            # The dataset-level licences are recorded in the coverage report.
-            "licenses": [],
             "records": state_records,
         }
         path = out_dir / f"US-{state}.json"

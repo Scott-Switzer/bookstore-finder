@@ -20,6 +20,7 @@ node scripts/enrich-contacts.mjs --limit=50      # one enrichment pass only (res
 node scripts/enrich-contacts.mjs --deep          # second pass: sitemaps + contact paths, no email only
 node scripts/enrich-contacts.mjs --save-only     # rewrite the outreach CSV without crawling
 node scripts/outreach-batch.mjs --limit=25       # next batch, appended to the suppression log
+node scripts/export-launch-markets.mjs          # reviewable Seattle/NYC/Chicago slice
 ```
 
 Flags accept both `--name=value` and `--name value`; a flag that needs a value is rejected
@@ -74,6 +75,9 @@ rather than silently ignored.
   SQLite file. Without a Wrangler config it uses the one local D1 that already holds
   `bookstore_directory`, or creates `data/directory.sqlite`, so the command works on a checkout
   that does not have the application backend yet.
+- `scripts/export-launch-markets.mjs` writes `data/launch-market-shops.csv`, a small
+  reviewable slice for Seattle, the five New York City boroughs and Chicago. The full row
+  files stay gitignored; this fixture and `data/us-bookstores-report.md` are committed.
 - `scripts/outreach-batch.mjs` picks indie shops that have an email, writes
   `data/outreach-batch.csv` and appends them to `data/outreach-log.csv`, which acts as the
   suppression list: an id or email is suppressed while any of its rows has a status other

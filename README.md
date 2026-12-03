@@ -80,6 +80,7 @@ python3 scripts/fetch-overture.py --from-parquet=/tmp/overture-city.parquet  # i
 node scripts/enrich-contacts.mjs --deep     # second contact pass: sitemaps + contact paths
 node scripts/directory-sync.mjs             # one command: rebuild, enrich, reseed, verify
 node scripts/outreach-batch.mjs             # next outreach batch, with a suppression log
+node scripts/export-launch-markets.mjs      # Seattle/NYC/Chicago reviewable slice
 ```
 
 `directory-sync` hashes every exported field of every row in JSON, CSV, SQL and the database, checks the report's summary and its full per-state table, and exits non-zero if anything differs. It refuses to replace a much larger directory with a partial harvest unless `--allow-shrink` is passed. Run the tests with `node --test test/`. Without the application backend's Wrangler config it seeds and verifies a stand-alone `data/directory.sqlite`, created on demand. OSM is ODbL 1.0 (attribution is required, and a published derived database stays ODbL); Overture Maps Places is CDLA-Permissive 2.0 for Meta/Microsoft records and Apache-2.0 for Foursquare records, but a combined database must still stay ODbL. This is the two datasets' coverage, not a census of every US bookstore. The rows land in `bookstore_directory` (`migrations/0005_bookstore_directory.sql`), which is loaded through `directory-sync` once the application backend and its D1 binding are checked out.

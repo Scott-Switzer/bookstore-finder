@@ -9,23 +9,23 @@ state, not a send history.
 | Measure | Count |
 | --- | ---: |
 | Bookshops | 19,151 |
-| Independent | 15,440 |
-| Chain | 3,711 |
+| Independent | 15,385 |
+| Chain | 3,766 |
 | Sourced from OpenStreetMap | 5,384 |
 | Sourced from Overture Maps Places | 16,545 |
 | Listed in both | 2,778 |
 | Overture-only (not matched to OSM) | 13,767 |
 | With a city | 17,709 (92%) |
 | With a website | 15,109 |
-| With a phone | 1,938 |
-| With an email | 10,846 (9,218 independent) |
+| With a phone (OSM or site-enriched) | 1,938 |
+| With an email | 10,846 (9,178 independent) |
 | Email found on the shop's own site | 550 |
 | Email supplied by Overture (unverified) | 9,820 |
 | Email from OSM tags | 476 |
-| With a social profile | 958 |
+| With a social profile (OSM or site-enriched) | 958 |
 | Reachable by any channel | 16,381 |
 | No email, website or phone | 2,770 |
-| Eligible for outreach (indie + email, after suppression) | 9,188 |
+| Eligible for outreach (indie + email, after suppression) | 9,148 |
 
 The gap is not evenly spread. The strongest states already have enough shops for a credible city
 guide; the weakest combine small absolute counts with low email coverage:
@@ -36,20 +36,23 @@ guide; the weakest combine small absolute counts with low email coverage:
 This is enough to begin shop and association conversations. It is not enough to call the
 directory a national census, and it is not yet enough to email at scale: only 550 emails were
 found on the shop's own site, while 9,820 came from Overture and 476 from OSM tags. Treat the
-9,188 eligible rows (9,218 total) as a verification queue, not a send list.
+9,148 eligible rows (9,178 total) as a verification queue, not a send list.
 
 **First three launch markets, chosen from the data:**
 
 | Market | Shops | Independent | Email | Site-found |
 | --- | ---: | ---: | ---: | ---: |
-| Seattle, WA | 118 | 102 | 80 | 28 |
-| New York, NY | 291 | 247 | 177 | 16 |
-| Chicago, IL | 187 | 161 | 110 | 14 |
+| Seattle, WA | 118 | 100 | 80 | 28 |
+| New York City (5 boroughs) | 427 | 365 | 249 | 24 |
+| Chicago, IL | 187 | 160 | 110 | 14 |
 
-Seattle, New York and Chicago each already have at least 10 site-found emails, so they can carry a
-first city guide without pretending the rest of the country is ready. Portland, OR (122 shops,
+Seattle, New York City and Chicago each already have at least 10 site-found emails, so they can
+carry a first city guide without pretending the rest of the country is ready. The New York row
+aggregates Manhattan, Brooklyn, the Bronx, Queens and Staten Island. Portland, OR (122 shops,
 10 site-found) is the next alternate. City-level coverage is 17,709 of 19,151 shops (92%); the
-1,442 without a city are a state-level tail.
+1,442 without a city are a state-level tail. The reviewable slice is
+`data/launch-market-shops.csv` (730 shops), regenerated with
+`node scripts/export-launch-markets.mjs`.
 
 ## What readers need
 
@@ -193,12 +196,12 @@ What we give the shop:
 | --- | --- | --- |
 | 1–2 | Data QA, Overture review, gap report | A directory we can defend |
 | 3–4 | Claim-listing prototype and event spec | Owner-facing intake |
-| 5–6 | 25-shop pilot in three states | Claims, 10 events, testimonials |
+| 5–6 | 25-shop pilot in three cities | Claims, 10 events, testimonials |
 | 7–8 | Association packets and Bookshop.org/Libro.fm link test | 5 conversations, 3 pilots |
 | 9–12 | City-guide templates and a 100-reader soft beta | Retention and contribution data |
 
 **Launch gate:** at least 10 site-found shops in each of Seattle, New York and Chicago
-(currently 28, 16 and 14), 1,000 site-found emails in total (currently 550), 25% of the
+(currently 28, 24 and 14), 1,000 site-found emails in total (currently 550), 25% of the
 directory reachable by any email (currently 57%), 50 claimed listings, three partner
 organizations, legal pages live, and a data refresh within the last 30 days. Until then, keep improving coverage rather than opening
 the doors.
@@ -211,7 +214,7 @@ the doors.
    be the better first release because it improves the data and creates partnerships.
 3. Who owns email sending and compliance? Keep it outside this repository until that owner and
    the domain authentication exist.
-4. What is the editorial standard for "independent"? A shop can be independent and still be
-   classified as a chain by a brand tag; publish the rule and allow correction.
+4. What is the editorial standard for "independent"? The current rule treats a brand tag or a
+   known chain name as chain; publish the list and allow correction.
 5. What share of the 13,767 Overture-only rows needs a second-source spot check before launch?
    The current extract already applies a 0.6 confidence floor; it is not a reviewed subset.

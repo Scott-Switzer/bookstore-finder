@@ -281,6 +281,7 @@ export const CHAINS = [
   "indigo",
   "chapters",
   "dymocks",
+  "books inc.",
   // Chains and franchises that Overture's bookstore category carries.
   "calendar club",
   "go! games",
@@ -308,11 +309,11 @@ export const CHAINS = [
   "new england comics",
 ];
 
-/** Chains carry brand tags; a name match is the fallback. */
+/** Chains carry brand tags; a known name in the shop or brand is the fallback. */
 export function isChain(tags = {}, name = "") {
   if (tags.brand || tags["brand:wikidata"]) return true;
-  const lower = String(name).toLowerCase();
-  return CHAINS.some((chain) => lower.includes(chain));
+  const haystack = `${name} ${tags.brand || ""}`.toLowerCase();
+  return CHAINS.some((chain) => haystack.includes(chain));
 }
 
 /** Key used to group likely duplicates: case, punctuation and a leading "the" removed. */
@@ -382,6 +383,12 @@ function mergeRecords(cluster) {
   if (sources.length) merged.source = sources.join("+");
   const osm = cluster.find((record) => record.source === "osm" && record.sourceUrl);
   if (osm) merged.sourceUrl = osm.sourceUrl;
+  // A brand copied from the secondary source can change the chain answer. Only
+  // reclassify when that happened; a brand:wikidata-only chain is not stored as
+  // a brand string and must keep its original classification.
+  if (merged.brand && merged.brand !== primary.brand) {
+    merged.isIndie = isChain({ brand: merged.brand }, merged.name) ? 0 : 1;
+  }
   return merged;
 }
 

@@ -72,6 +72,7 @@ test("flags chains by brand tag or known name", () => {
   assert.equal(isChain({}, "Half Price Books"), true);
   assert.equal(isChain({}, "Mardel Christian and Education"), true);
   assert.equal(isChain({}, "Calendar Club"), true);
+  assert.equal(isChain({ brand: "Books Inc. in Alameda" }, "Books Inc."), true);
   assert.equal(isChain({ "brand:wikidata": "Q123" }, "Corner Books"), true);
   assert.equal(isChain({}, "Brookline Booksmith"), false);
 });
@@ -96,6 +97,7 @@ test("merges same-name listings only when they are close together", () => {
     openingHours: null,
     website: null,
     checkedAt: null,
+    isIndie: 1,
   };
   const a = { ...base, id: "osm-node-1", name: "Cedar Books", lat: 45.52, lon: -122.68, website: "https://cedar.example" };
   const b = { ...base, id: "osm-way-2", name: "Cedar Books", lat: 45.5204, lon: -122.68, email: "hi@cedar.example" };
@@ -428,6 +430,8 @@ test("keeps both sources when an OSM and Overture listing merge", () => {
     openingHours: null,
     website: null,
     checkedAt: null,
+    isIndie: 1,
+    brand: null,
   };
   const osm = {
     ...base,
@@ -448,6 +452,7 @@ test("keeps both sources when an OSM and Overture listing merge", () => {
     lon: -122.68,
     email: "hi@cedar.example",
     emailSource: "overture",
+    brand: "Books Inc. in Alameda",
     source: "overture",
     sourceUrl: "https://explore.overturemaps.org/",
   };
@@ -457,4 +462,5 @@ test("keeps both sources when an OSM and Overture listing merge", () => {
   assert.equal(records[0].sourceUrl, "https://www.openstreetmap.org/node/1");
   assert.equal(records[0].email, "hi@cedar.example");
   assert.equal(records[0].emailSource, "overture");
+  assert.equal(records[0].isIndie, 0);
 });

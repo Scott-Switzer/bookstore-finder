@@ -15,3 +15,7 @@ us-bookstores-report.md
 us-bookstores-outreach.csv
 outreach-batch.csv
 outreach-log.csv
+# Keep the small report and the durable suppression log reviewable in the PR.
+!us-bookstores-report.md
+!outreach-log.csv
+!launch-market-shops.csv
