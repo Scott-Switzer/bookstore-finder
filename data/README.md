@@ -68,7 +68,7 @@ rather than silently ignored.
 - `scripts/directory-sync.mjs` is the single command: build, enrich, rebuild, reseed and then
   hash every exported column of every row in JSON, CSV, SQL and the database and check the
   report's summary and its full per-state table, exiting non-zero if any detail differs. Tests:
-  `node --test test/`. It refuses to build a national directory from fewer than 51 state files
+  `node --test`. It refuses to build a national directory from fewer than 51 state files
   without `US-ALL.json`, and refuses to replace a directory with a harvest that is more than 10%
   smaller, unless `--allow-shrink` is passed, so one leftover state file cannot wipe the rest. `--verify-only` re-checks without crawling; `--remote` seeds the remote
   database (needs the application backend's Wrangler config); `--db=<path>` chooses a specific

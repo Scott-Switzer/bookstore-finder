@@ -31,4 +31,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run the pipeline tests
-        run: node --test test/
+        run: node --test
