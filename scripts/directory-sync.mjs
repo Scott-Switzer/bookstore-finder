@@ -26,7 +26,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { EXPORTED_FIELDS, directoryDigest } from "./lib/directory.mjs";
+import { EXPORTED_FIELDS, directoryDigest, parseCsv } from "./lib/directory.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = join(ROOT, "data");
@@ -275,11 +275,14 @@ function reportSummary(report) {
     siteFound: /Email found on the shop's own site[^:]*: (\d+)/,
     datasetEmail: /Email supplied by Overture Maps Places: (\d+)/,
     osmEmail: /Email from OSM tags: (\d+)/,
+    importedEmail: /Email supplied by a supplemental directory: (\d+)/,
     unknownEmail: /Email with no recorded source: (\d+)/,
     osm: /Sourced from OpenStreetMap: (\d+)/,
     overture: /Sourced from Overture Maps Places: (\d+)/,
     both: /Listed in both sources: (\d+)/,
     overtureOnly: /Overture-only records[^:]*: (\d+)/,
+    extra: /Sourced from a supplemental directory: (\d+)/,
+    extraOnly: /Supplemental-only records[^:]*: (\d+)/,
     social: /With a social profile[^:]*: (\d+)/,
     reachable: /Reachable somehow[^:]*: (\d+)/,
     hours: /With opening hours: (\d+)/,
@@ -316,47 +319,10 @@ function reportStateRows(report) {
   return rows;
 }
 
+// The CSV reader lives in the shared library so the verifier and the importer
+// cannot disagree about a quoted comma.
 function csvRows() {
-  const text = readFileSync(CSV_PATH, "utf8");
-  const rows = [];
-  let field = "";
-  let row = [];
-  let quoted = false;
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
-    if (quoted) {
-      if (char === '"' && text[index + 1] === '"') {
-        field += '"';
-        index += 1;
-      } else if (char === '"') {
-        quoted = false;
-      } else {
-        field += char;
-      }
-    } else if (char === '"') {
-      quoted = true;
-    } else if (char === ",") {
-      row.push(field);
-      field = "";
-    } else if (char === "\n") {
-      row.push(field);
-      field = "";
-      if (row.length > 1 || row[0] !== "") rows.push(row);
-      row = [];
-    } else if (char !== "\r") {
-      field += char;
-    }
-  }
-  if (field || row.length) {
-    row.push(field);
-    rows.push(row);
-  }
-  const [header, ...body] = rows;
-  if (!header) return [];
-  const columns = header.map((name) => name.trim());
-  return body.map((cells) =>
-    Object.fromEntries(columns.map((name, index) => [name, cells[index] ?? ""])),
-  );
+  return parseCsv(readFileSync(CSV_PATH, "utf8"));
 }
 
 function sqlRows() {
@@ -544,7 +510,11 @@ const summary = {
   unknownEmail: jsonRecords.filter(
     (record) =>
       record.email &&
-      !["homepage", "contact-page", "overture", "osm"].includes(record.emailSource),
+      !["homepage", "contact-page", "overture", "osm"].includes(record.emailSource) &&
+      !String(record.emailSource || "").startsWith("source:"),
+  ).length,
+  importedEmail: jsonRecords.filter((record) =>
+    String(record.emailSource || "").startsWith("source:"),
   ).length,
   osm: jsonRecords.filter((record) => String(record.source || "").split("+").includes("osm"))
     .length,
@@ -558,6 +528,14 @@ const summary = {
   overtureOnly: jsonRecords.filter((record) => {
     const parts = String(record.source || "").split("+");
     return parts.includes("overture") && !parts.includes("osm");
+  }).length,
+  extra: jsonRecords.filter((record) => {
+    const parts = String(record.source || "").split("+");
+    return parts.some((part) => part !== "osm" && part !== "overture");
+  }).length,
+  extraOnly: jsonRecords.filter((record) => {
+    const parts = String(record.source || "").split("+");
+    return parts.length > 0 && !parts.includes("osm") && !parts.includes("overture");
   }).length,
   social: jsonRecords.filter((record) => record.instagram || record.facebook).length,
   reachable: jsonRecords.filter(

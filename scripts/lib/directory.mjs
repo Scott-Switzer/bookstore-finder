@@ -912,3 +912,56 @@ export function sqlValue(value) {
   if (typeof value === "boolean") return value ? "1" : "0";
   return `'${String(value).replace(/'/g, "''")}'`;
 }
+
+/**
+ * Split CSV text into rows of cells. Handles quoted commas, doubled quotes and
+ * CRLF; a UTF-8 BOM is ignored. Used by the directory verifier, the permitted
+ * source importer and the Census geocoder response parser.
+ */
+export function parseCsvRows(text) {
+  const source = String(text || "").replace(/^\uFEFF/, "");
+  const rows = [];
+  let field = "";
+  let row = [];
+  let quoted = false;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    if (quoted) {
+      if (char === '"' && source[index + 1] === '"') {
+        field += '"';
+        index += 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        field += char;
+      }
+    } else if (char === '"') {
+      quoted = true;
+    } else if (char === ",") {
+      row.push(field);
+      field = "";
+    } else if (char === "\n") {
+      row.push(field);
+      field = "";
+      if (row.length > 1 || row[0] !== "") rows.push(row);
+      row = [];
+    } else if (char !== "\r") {
+      field += char;
+    }
+  }
+  if (field || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+/** Parse CSV with a header row into objects, ignoring wholly empty lines. */
+export function parseCsv(text) {
+  const [header, ...body] = parseCsvRows(text);
+  if (!header) return [];
+  const columns = header.map((name) => String(name).trim());
+  return body
+    .filter((cells) => cells.some((cell) => cell !== ""))
+    .map((cells) => Object.fromEntries(columns.map((name, index) => [name, cells[index] ?? ""])));
+}

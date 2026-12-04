@@ -1,0 +1,391 @@
+{
+  "industry": "459210",
+  "label": "NAICS 459210: book retailers and news dealers, private",
+  "period": "2025/2",
+  "year": 2025,
+  "quarter": "2",
+  "source": "https://www.bls.gov/cew/downloadable-data-files.htm",
+  "states": [
+    {
+      "state": "AK",
+      "establishments": 30
+    },
+    {
+      "state": "AL",
+      "establishments": 104
+    },
+    {
+      "state": "AR",
+      "establishments": 78
+    },
+    {
+      "state": "AZ",
+      "establishments": 87
+    },
+    {
+      "state": "CA",
+      "establishments": 765
+    },
+    {
+      "state": "CO",
+      "establishments": 147
+    },
+    {
+      "state": "CT",
+      "establishments": 104
+    },
+    {
+      "state": "DC",
+      "establishments": 31
+    },
+    {
+      "state": "DE",
+      "establishments": 34
+    },
+    {
+      "state": "FL",
+      "establishments": 450
+    },
+    {
+      "state": "GA",
+      "establishments": 216
+    },
+    {
+      "state": "HI",
+      "establishments": 26
+    },
+    {
+      "state": "IA",
+      "establishments": 76
+    },
+    {
+      "state": "ID",
+      "establishments": 32
+    },
+    {
+      "state": "IL",
+      "establishments": 250
+    },
+    {
+      "state": "IN",
+      "establishments": 155
+    },
+    {
+      "state": "KS",
+      "establishments": 54
+    },
+    {
+      "state": "KY",
+      "establishments": 138
+    },
+    {
+      "state": "LA",
+      "establishments": 86
+    },
+    {
+      "state": "MA",
+      "establishments": 222
+    },
+    {
+      "state": "MD",
+      "establishments": 158
+    },
+    {
+      "state": "ME",
+      "establishments": 62
+    },
+    {
+      "state": "MI",
+      "establishments": 237
+    },
+    {
+      "state": "MN",
+      "establishments": 123
+    },
+    {
+      "state": "MO",
+      "establishments": 110
+    },
+    {
+      "state": "MS",
+      "establishments": 53
+    },
+    {
+      "state": "MT",
+      "establishments": 34
+    },
+    {
+      "state": "NC",
+      "establishments": 482
+    },
+    {
+      "state": "ND",
+      "establishments": 17
+    },
+    {
+      "state": "NE",
+      "establishments": 45
+    },
+    {
+      "state": "NH",
+      "establishments": 51
+    },
+    {
+      "state": "NJ",
+      "establishments": 200
+    },
+    {
+      "state": "NM",
+      "establishments": 58
+    },
+    {
+      "state": "NV",
+      "establishments": 42
+    },
+    {
+      "state": "NY",
+      "establishments": 640
+    },
+    {
+      "state": "OH",
+      "establishments": 218
+    },
+    {
+      "state": "OK",
+      "establishments": 77
+    },
+    {
+      "state": "OR",
+      "establishments": 122
+    },
+    {
+      "state": "PA",
+      "establishments": 339
+    },
+    {
+      "state": "PR",
+      "establishments": 55
+    },
+    {
+      "state": "RI",
+      "establishments": 26
+    },
+    {
+      "state": "SC",
+      "establishments": 138
+    },
+    {
+      "state": "SD",
+      "establishments": 9
+    },
+    {
+      "state": "TN",
+      "establishments": 170
+    },
+    {
+      "state": "TX",
+      "establishments": 523
+    },
+    {
+      "state": "UT",
+      "establishments": 104
+    },
+    {
+      "state": "VA",
+      "establishments": 235
+    },
+    {
+      "state": "VI",
+      "establishments": 3
+    },
+    {
+      "state": "VT",
+      "establishments": 33
+    },
+    {
+      "state": "WA",
+      "establishments": 184
+    },
+    {
+      "state": "WI",
+      "establishments": 117
+    },
+    {
+      "state": "WV",
+      "establishments": 67
+    },
+    {
+      "state": "WY",
+      "establishments": 26
+    }
+  ],
+  "total": 7843,
+  "url": "https://data.bls.gov/cew/data/api/2025/2/industry/459210.csv",
+  "fetchedAt": "2026-12-04T23:44:12.592Z",
+  "caveats": [
+    "Private employer establishments only; non-employers and public/university stores are excluded.",
+    "NAICS 459210 also includes news dealers, so the count is an upper bound for bookshops.",
+    "QCEW is a benchmark, not a list of stores and not a coverage target."
+  ],
+  "byState": {
+    "AK": {
+      "establishments": 30
+    },
+    "AL": {
+      "establishments": 104
+    },
+    "AR": {
+      "establishments": 78
+    },
+    "AZ": {
+      "establishments": 87
+    },
+    "CA": {
+      "establishments": 765
+    },
+    "CO": {
+      "establishments": 147
+    },
+    "CT": {
+      "establishments": 104
+    },
+    "DC": {
+      "establishments": 31
+    },
+    "DE": {
+      "establishments": 34
+    },
+    "FL": {
+      "establishments": 450
+    },
+    "GA": {
+      "establishments": 216
+    },
+    "HI": {
+      "establishments": 26
+    },
+    "IA": {
+      "establishments": 76
+    },
+    "ID": {
+      "establishments": 32
+    },
+    "IL": {
+      "establishments": 250
+    },
+    "IN": {
+      "establishments": 155
+    },
+    "KS": {
+      "establishments": 54
+    },
+    "KY": {
+      "establishments": 138
+    },
+    "LA": {
+      "establishments": 86
+    },
+    "MA": {
+      "establishments": 222
+    },
+    "MD": {
+      "establishments": 158
+    },
+    "ME": {
+      "establishments": 62
+    },
+    "MI": {
+      "establishments": 237
+    },
+    "MN": {
+      "establishments": 123
+    },
+    "MO": {
+      "establishments": 110
+    },
+    "MS": {
+      "establishments": 53
+    },
+    "MT": {
+      "establishments": 34
+    },
+    "NC": {
+      "establishments": 482
+    },
+    "ND": {
+      "establishments": 17
+    },
+    "NE": {
+      "establishments": 45
+    },
+    "NH": {
+      "establishments": 51
+    },
+    "NJ": {
+      "establishments": 200
+    },
+    "NM": {
+      "establishments": 58
+    },
+    "NV": {
+      "establishments": 42
+    },
+    "NY": {
+      "establishments": 640
+    },
+    "OH": {
+      "establishments": 218
+    },
+    "OK": {
+      "establishments": 77
+    },
+    "OR": {
+      "establishments": 122
+    },
+    "PA": {
+      "establishments": 339
+    },
+    "PR": {
+      "establishments": 55
+    },
+    "RI": {
+      "establishments": 26
+    },
+    "SC": {
+      "establishments": 138
+    },
+    "SD": {
+      "establishments": 9
+    },
+    "TN": {
+      "establishments": 170
+    },
+    "TX": {
+      "establishments": 523
+    },
+    "UT": {
+      "establishments": 104
+    },
+    "VA": {
+      "establishments": 235
+    },
+    "VI": {
+      "establishments": 3
+    },
+    "VT": {
+      "establishments": 33
+    },
+    "WA": {
+      "establishments": 184
+    },
+    "WI": {
+      "establishments": 117
+    },
+    "WV": {
+      "establishments": 67
+    },
+    "WY": {
+      "establishments": 26
+    }
+  }
+}

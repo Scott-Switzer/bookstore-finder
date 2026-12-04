@@ -27,6 +27,17 @@ state, not a send history.
 | No email, website or phone | 2,770 |
 | Eligible for outreach (indie + email, after suppression) | 9,148 |
 
+### The benchmark that reframes coverage
+
+BLS QCEW counts **7,843 private book-retailer and news-dealer establishments** in the US
+(2025 Q2, NAICS 459210). The directory has 19,151 listings — **2.44× the benchmark**. QCEW
+excludes non-employers and public/university stores and includes news dealers, so it is not
+a census; it is a warning that another bulk harvest would mostly add duplicates, closures and
+book-adjacent retail, not coverage. The next data win is verifying the 9,820 dataset emails,
+contacting the 2,770 shops with no channel, and reviewing same-name groups. Run
+`node scripts/coverage-gaps.mjs`; the generated `data/coverage-gaps-report.md` is the work
+queue, and `docs/data-sources.md` records which sources are worth adding.
+
 The gap is not evenly spread. The strongest states already have enough shops for a credible city
 guide; the weakest combine small absolute counts with low email coverage:
 
@@ -158,7 +169,8 @@ What we give the shop:
 - [ ] Monthly deep contact pass; retry transient failures only.
 - [ ] Closure detection: report queue, `operating_status`, and a manual review list.
 - [ ] Dedupe review for OSM/Overture cross-source matches.
-- [ ] State gap report generated with every build.
+- [ ] Coverage report (`scripts/coverage-gaps.mjs`) generated and reviewed with every build.
+- [ ] Every supplemental source has a licence note, a source URL and a review CSV.
 - [ ] Backup of `data/outreach-log.csv`; never rebuild it from the directory.
 
 ### Growth
@@ -183,10 +195,12 @@ What we give the shop:
 1. **Now:** the deep crawl, the Overture US extract and its city/postcode pass are complete.
    Verify the 9,820 dataset-supplied emails (MX check, then a manual or site check). Treat
    Overture-only rows as unverified until a second source or the shop confirms them.
-2. **Next:** cross-source dedupe review; closure checks on Overture `operating_status` and
-   OSM `check_date`; add a per-state gap report to every build.
-3. **Then:** opt-in member lists from regional associations; Wikidata (CC0) for notable shops
-   with coordinates and websites; shop-submitted corrections as the durable freshness source.
+2. **Next:** run the coverage report before every data change; cross-source dedupe review;
+   closure checks on Overture `operating_status` and OSM `check_date`; verify the dataset
+   emails rather than adding rows.
+3. **Then:** opt-in member lists from regional associations through `scripts/import-source.mjs`;
+   shop-submitted corrections as the durable freshness source. Wikidata is not a coverage
+   source: only 196 of its 2,415 US "book vendor" items have coordinates, and many are defunct.
 4. **Later:** event feeds from shops or their existing ticketing tools; no scraping of event
    pages without permission.
 
@@ -205,6 +219,18 @@ What we give the shop:
 directory reachable by any email (currently 57%), 50 claimed listings, three partner
 organizations, legal pages live, and a data refresh within the last 30 days. Until then, keep improving coverage rather than opening
 the doors.
+
+## Related plans
+
+- `docs/data-sources.md` — evaluated sources and licences, the lawful coverage ladder, and a
+  scraper decision checklist. It concludes that association opt-in lists, shop submissions and
+  city-level completeness beat another national harvest.
+- `docs/growth-playbook.md` — the communities worth participating in and their rules, book-app
+  integrations, the social profiles to secure, free marketing and a 90-day launch sequence.
+- `docs/mobile-app.md` — the PWA-first path to iOS and Android, the read API contract, deep
+  links, offline behaviour and store-review requirements.
+- `docs/feedback.md` — how to collect sentiment, read it without overfitting, and turn themes
+  into a roadmap.
 
 ## Open questions
 

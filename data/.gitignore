@@ -15,7 +15,13 @@ us-bookstores-report.md
 us-bookstores-outreach.csv
 outreach-batch.csv
 outreach-log.csv
-# Keep the small report and the durable suppression log reviewable in the PR.
+# Raw feedback exports and generated reports contain customer text: keep them local.
+feedback/
+feedback-report.md
+feedback-themes.csv
+# A permitted source's review CSV can contain the raw input; the source JSON is the input.
+extra-sources/*-review.csv
+# Keep the small reports and the durable suppression log reviewable in the PR.
 !us-bookstores-report.md
 !outreach-log.csv
 !launch-market-shops.csv

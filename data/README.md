@@ -21,6 +21,11 @@ node scripts/enrich-contacts.mjs --deep          # second pass: sitemaps + conta
 node scripts/enrich-contacts.mjs --save-only     # rewrite the outreach CSV without crawling
 node scripts/outreach-batch.mjs --limit=25       # next batch, appended to the suppression log
 node scripts/export-launch-markets.mjs          # reviewable Seattle/NYC/Chicago slice
+node scripts/fetch-qcew-benchmark.mjs            # cache the BLS QCEW state benchmark
+node scripts/coverage-gaps.mjs                   # state/city contactability and gap report
+node scripts/import-source.mjs ...               # a permitted member list (+ Census geocoding)
+node scripts/feedback-report.mjs                 # themes/requests from a feedback export
+node scripts/feedback-reddit.mjs --dry-run       # official Reddit API request preview
 ```
 
 Flags accept both `--name=value` and `--name value`; a flag that needs a value is rejected
@@ -86,10 +91,33 @@ rather than silently ignored.
   column as replies, bounces and unsubscribes come in. The log is durable state, not a
   rebuildable artefact: back it up and never delete it while shops are still contacted.
 
+- `scripts/fetch-qcew-benchmark.mjs` caches the U.S. Bureau of Labor Statistics QCEW
+  count of private book-retailer and news-dealer establishments (NAICS 459210) by state.
+  It is public-domain data and needs no key. The benchmark is a sanity check, not a target:
+  QCEW excludes non-employers and public/university stores and includes news dealers.
+- `scripts/coverage-gaps.mjs` turns the directory and that benchmark into a work queue:
+  per-state and per-city contactability, unverified dataset emails, missing cities, stale
+  enrichment and same-name groups that need a duplicate review. It writes
+  `data/coverage-gaps-report.md`, two aggregate CSVs and `data/coverage-workqueue.csv` —
+  500 independent shops balanced across crawlable sites, dataset emails to verify,
+  social/phone-only rows and no-channel rows. **This is the report to read before adding
+  another source.**
+- `scripts/import-source.mjs` imports a list the project is permitted to use — an
+  association's opt-in member export, a partner list, or shop submissions — recording the
+  source URL and licence, rejecting non-US or coordinate-less rows, and optionally geocoding
+  addresses with the Census batch service. It writes `data/extra-sources/<name>.json` and a
+  per-row review CSV. `build-directory` refuses a supplemental file with no licence note.
+- `scripts/feedback-report.mjs` and `scripts/feedback-reddit.mjs` turn support mail, survey
+  replies, store reviews or public Reddit posts into a themes and feature-request report.
+  See `docs/feedback.md`. Raw feedback stays in `data/feedback/`, which is gitignored.
+
 This is the combined coverage of OSM and Overture Maps Places, not a census of every US
 bookshop: stores missing from both, association members that are not mapped, and shops neither
-dataset categorizes as a bookstore are absent. The ABA member directory is the next opt-in
-source; it has no bulk feed, so it needs a partnership conversation rather than a scrape.
+dataset categorizes as a bookstore are absent. The directory has **19,151 listings against a
+BLS benchmark of 7,843 private employer establishments (2.44×)**, so the constraint is
+precision and verified contactability, not row count. The ABA member directory and the
+regional associations are the next opt-in sources; they have no bulk feed, so they need a
+partnership conversation rather than a scrape.
 
 The data lands in the `bookstore_directory` table (`migrations/0005_bookstore_directory.sql`).
 `directory-sync` seeds it through Wrangler when this checkout has the application backend's

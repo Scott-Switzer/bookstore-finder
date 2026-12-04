@@ -1,6 +1,6 @@
 # US bookstore directory — coverage report
 
-Generated 2026-12-03T02:40:39.799Z from 56 harvest files (1 OpenStreetMap, 55 Overture Maps Places).
+Generated 2026-12-04T23:46:53.442Z from 56 harvest files (1 OpenStreetMap, 55 Overture Maps Places).
 
 This is **OpenStreetMap and Overture Maps Places coverage**, not a census of every US bookshop.
 Overture-only rows come from a lean extract with no street address, phone or social fields;
@@ -10,7 +10,8 @@ categorized as a bookstore are absent. The ABA member directory is the next sour
 
 OpenStreetMap data © OpenStreetMap contributors, ODbL 1.0. Overture Maps Places is
 CDLA-Permissive 2.0 for Meta/Microsoft records and Apache-2.0 for Foursquare records;
-a published database that combines both must stay ODbL. Do not scrape Google Maps or Yelp.
+a published database that combines both must stay ODbL. Supplemental sources keep their
+own terms and are listed with their licence below. Do not scrape Google Maps or Yelp.
 
 ## Totals
 
@@ -19,12 +20,15 @@ a published database that combines both must stay ODbL. Do not scrape Google Map
 - Sourced from Overture Maps Places: 16545
 - Listed in both sources: 2778
 - Overture-only records (not yet matched to OSM): 13767
+- Sourced from a supplemental directory: 0
+- Supplemental-only records (not matched to OSM or Overture): 0
 - With a city: 17709 (92%)
 - With a website: 15109 (79%)
 - With a phone (OSM or site-enriched; lean Overture rows omit phones): 1938 (10%)
 - With an email (OSM, a licensed dataset, or the shop's own site): 10846 (57%)
 - Email found on the shop's own site (not human-confirmed): 550
 - Email supplied by Overture Maps Places: 9820
+- Email supplied by a supplemental directory: 0
 - Email from OSM tags: 476
 - Email with no recorded source: 0
 - With a social profile (OSM or site-enriched; lean Overture rows omit socials): 958 (5%)
@@ -33,6 +37,11 @@ a published database that combines both must stay ODbL. Do not scrape Google Map
 - Duplicate listings merged: 2876
 
 Overture release: 2026-11-18.0.
+
+## Supplemental sources
+
+None imported. Use `node scripts/import-source.mjs` for a permitted member list,
+partner export or shop submission file.
 
 ## By state
 

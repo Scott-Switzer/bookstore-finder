@@ -81,6 +81,29 @@ node scripts/enrich-contacts.mjs --deep     # second contact pass: sitemaps + co
 node scripts/directory-sync.mjs             # one command: rebuild, enrich, reseed, verify
 node scripts/outreach-batch.mjs             # next outreach batch, with a suppression log
 node scripts/export-launch-markets.mjs      # Seattle/NYC/Chicago reviewable slice
+node scripts/fetch-qcew-benchmark.mjs       # cache the official BLS coverage benchmark
+node scripts/coverage-gaps.mjs              # per-state and per-city work queue
+node scripts/import-source.mjs ...          # a permitted member list, with Census geocoding
+node scripts/feedback-report.mjs            # themes and feature requests from feedback
+node scripts/feedback-reddit.mjs --dry-run  # official Reddit API request preview
 ```
 
 `directory-sync` hashes every exported field of every row in JSON, CSV, SQL and the database, checks the report's summary and its full per-state table, and exits non-zero if anything differs. It refuses to replace a much larger directory with a partial harvest unless `--allow-shrink` is passed. Run the tests with `node --test`. Without the application backend's Wrangler config it seeds and verifies a stand-alone `data/directory.sqlite`, created on demand. OSM is ODbL 1.0 (attribution is required, and a published derived database stays ODbL); Overture Maps Places is CDLA-Permissive 2.0 for Meta/Microsoft records and Apache-2.0 for Foursquare records, but a combined database must still stay ODbL. This is the two datasets' coverage, not a census of every US bookstore. The rows land in `bookstore_directory` (`migrations/0005_bookstore_directory.sql`), which is loaded through `directory-sync` once the application backend and its D1 binding are checked out.
+
+## Coverage, feedback and growth
+
+The directory holds 19,151 listings, which is **2.44× the 7,843 private book-retailer and
+news-dealer establishments** that BLS QCEW counts for 2025 Q2. That is a precision warning,
+not a coverage win: the next data work is verifying the 9,820 dataset emails, contacting the
+2,770 shops with no contact channel, and reviewing duplicates — not another bulk harvest.
+`data/coverage-gaps-report.md` is the generated work queue, and
+`data/coverage-workqueue.csv` lists the first 500 shops to verify.
+
+- [`docs/data-sources.md`](docs/data-sources.md) — what to harvest, what to ask associations
+  for, what not to scrape, and the lawful coverage ladder.
+- [`docs/growth-playbook.md`](docs/growth-playbook.md) — communities and their rules, book-app
+  integrations, social profiles, free marketing and a 90-day launch sequence.
+- [`docs/mobile-app.md`](docs/mobile-app.md) — PWA first, then Expo; the read API, deep links,
+  offline behavior and App Store/Play requirements.
+- [`docs/feedback.md`](docs/feedback.md) — how to collect feedback, read it without fooling
+  yourself, and turn themes into a roadmap.
