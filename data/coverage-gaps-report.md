@@ -1,6 +1,6 @@
 # Coverage gaps — where to work next
 
-Generated 2026-12-05T00:16:05.185Z from `data/us-bookstores.json` (19,151 rows).
+Generated 2026-12-05T00:26:42.660Z from `data/us-bookstores.json` (19,151 rows).
 
 This report is deliberately about **verified contactability**, not row count. A directory
 that adds more unverified rows makes the outreach queue worse, not better.
@@ -94,7 +94,7 @@ guide can actually use; dataset email still needs verification.
 | Los Angeles | CA | 154 | 129 | 3 | 85 | 96.6% | 10 |
 | Houston | TX | 126 | 95 | 0 | 68 | 100% | 8 |
 | Portland | OR | 122 | 108 | 10 | 70 | 87.5% | 10 |
-| seattle | WA | 119 | 101 | 28 | 53 | 65.4% | 5 |
+| Seattle | WA | 119 | 101 | 28 | 53 | 65.4% | 5 |
 | Brooklyn | NY | 112 | 102 | 8 | 51 | 86.4% | 11 |
 | San Francisco | CA | 104 | 88 | 8 | 54 | 87.1% | 7 |
 | Philadelphia | PA | 97 | 86 | 4 | 54 | 93.1% | 6 |

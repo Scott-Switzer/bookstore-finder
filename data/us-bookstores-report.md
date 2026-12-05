@@ -1,6 +1,6 @@
 # US bookstore directory — coverage report
 
-Generated 2026-12-05T00:14:58.056Z from 56 harvest files (1 OpenStreetMap, 55 Overture Maps Places).
+Generated 2026-12-05T00:26:19.735Z from 56 harvest files (1 OpenStreetMap, 55 Overture Maps Places).
 
 This is **OpenStreetMap and Overture Maps Places coverage**, not a census of every US bookshop.
 Overture-only rows come from a lean extract with no street address, phone or social fields;

@@ -609,16 +609,22 @@ export function contactability(record) {
   const hasWebsite = Boolean(record.website);
   const hasPhone = Boolean(record.phone);
   const hasSocial = Boolean(record.instagram || record.facebook);
+  const siteFoundEmail = isSiteFoundEmail(record);
+  const datasetEmail = isDatasetEmail(record);
+  const osmEmail = record.emailSource === "osm";
+  // An address with no source is still unverified; do not call it site-found.
+  const unknownEmail = hasEmail && !siteFoundEmail && !datasetEmail && !osmEmail;
   return {
     hasEmail,
     hasWebsite,
     hasPhone,
     hasSocial,
     reachable: hasEmail || hasWebsite || hasPhone || hasSocial,
-    siteFoundEmail: isSiteFoundEmail(record),
-    datasetEmail: isDatasetEmail(record),
-    osmEmail: record.emailSource === "osm",
-    unverifiedEmail: isDatasetEmail(record) || record.emailSource === "osm",
+    siteFoundEmail,
+    datasetEmail,
+    osmEmail,
+    unknownEmail,
+    unverifiedEmail: datasetEmail || osmEmail || unknownEmail,
   };
 }
 
@@ -626,8 +632,8 @@ export function contactability(record) {
  * Build per-state coverage rows. `benchmarks` is the object written by
  * fetch-qcew-benchmark.mjs: `{ byState: { CA: { establishments } } }`.
  * Higher `gapScore` means more actionable work: indie shops with no contact
- * channel, unverified dataset emails, missing cities, stale enrichment and
- * same-name groups that need a human duplicate check.
+ * channel, unverified emails, missing cities, stale enrichment and same-name
+ * groups that need a human duplicate check.
  */
 export function buildStateCoverage(records, benchmarks = null, { now = Date.now() } = {}) {
   const groups = new Map();
@@ -798,7 +804,7 @@ export function buildWorkQueue(records, { limit = 500, now = Date.now() } = {}) 
       flags: workQueueFlags(record),
       id: record.id,
       name: record.name,
-      city: record.city || "",
+      city: cityLabel(record.city) || "",
       state: record.state || "",
       website: record.website || "",
       email: record.email || "",
@@ -866,6 +872,14 @@ export function buildWorkQueue(records, { limit = 500, now = Date.now() } = {}) 
   return selected.slice(0, limit);
 }
 
+/** A display label for a normalized city key: `seattle` -> `Seattle`. */
+function cityLabel(value) {
+  const text = String(value || "").trim();
+  if (!text) return text;
+  if (text !== text.toLowerCase()) return text;
+  return text.replace(/\b[a-z]/g, (char) => char.toUpperCase());
+}
+
 /** City-level view, limited to places with enough rows to be a useful guide. */
 export function buildCityCoverage(records, { now = Date.now(), minListings = 10, limit = 60 } = {}) {
   const groups = new Map();
@@ -875,7 +889,7 @@ export function buildCityCoverage(records, { now = Date.now(), minListings = 10,
     const key = `${normalizeName(record.city)}|${record.state}`;
     if (!groups.has(key)) {
       groups.set(key, {
-        city: record.city,
+        city: cityLabel(record.city),
         state: record.state,
         listings: 0,
         indie: 0,

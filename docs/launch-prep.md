@@ -55,7 +55,7 @@ found on the shop's own site, while 9,820 came from Overture and 476 from OSM ta
 
 | Market | Shops | Independent | Email | Site-found |
 | --- | ---: | ---: | ---: | ---: |
-| Seattle, WA | 118 | 100 | 80 | 28 |
+| Seattle, WA | 119 | 101 | 81 | 28 |
 | New York City (five-borough aggregate) | 425 | 363 | 247 | 24 |
 | Chicago, IL | 187 | 160 | 110 | 14 |
 

@@ -32,9 +32,12 @@ Sources: [React Native: getting started](https://reactnative.dev/docs/environmen
 
 - `manifest.webmanifest` and `icons/` make the site installable from Chrome, Edge and
   Safari's Add to Home Screen. `pwa.js` registers `sw.js` after load.
-- `sw.js` caches only the local shell (`index.html`, `events.html`, CSS, JS and icons).
-  Leaflet, map tiles and anything under `/api/` or `/data/` stay network-only, so a stale
-  map or a stale shop list is never served. Bump `CACHE` in `sw.js` when a shell file changes.
+- `sw.js` uses an explicit shell allowlist (`index.html`, `events.html`, CSS, JS and icons)
+  and is network-first, with the cache as the offline fallback. Leaflet, map tiles and
+  anything under `/api/`, `/v1/` or `/data/` stay network-only, so a future personalized
+  API response cannot be cached by accident. The fictional `prototype-data.js` is part of
+  the shell for now; remove it from `SHELL` when the real read API replaces it. Bump
+  `CACHE` when the shell list changes.
 - This is a testing shell, not the final app: the listings are still fictional prototype
   data. It proves installability and the offline fallback before the read API exists.
 

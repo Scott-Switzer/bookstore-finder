@@ -312,6 +312,7 @@ test("groups city spellings that differ only by case and spacing", () => {
   });
   assert.equal(cities.length, 1);
   assert.equal(cities[0].listings, 2);
+  assert.equal(cities[0].city, "Homewood");
 });
 
 test("builds a city view only for places above the row threshold", () => {
@@ -402,6 +403,21 @@ test("builds a row-level work queue and skips site-found emails and chains", () 
   assert.match(flagged[0].flags, /comics/);
   assert.match(flagged[0].flags, /campus/);
   assert.match(flagged[0].flags, /missing-city/);
+
+  const unknownEmail = buildWorkQueue(
+    [
+      {
+        ...base,
+        id: "g",
+        name: "Unsourced Email Books",
+        website: "https://unknown.example",
+        email: "hi@unknown.example",
+        emailSource: null,
+      },
+    ],
+    { limit: 1 },
+  );
+  assert.equal(unknownEmail[0].reason, "verify-dataset-email");
 });
 
 test("keeps a city-weighted share of the work queue", () => {

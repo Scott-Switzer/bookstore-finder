@@ -22,6 +22,7 @@ import {
   buildCityCoverage,
   buildStateCoverage,
   buildWorkQueue,
+  contactability,
   QCEW_LABEL,
   QCEW_SOURCE,
 } from "./lib/sources.mjs";
@@ -83,18 +84,16 @@ const totals = records.reduce(
   (sum, record) => {
     sum.listings += 1;
     if (Number(record.isIndie) === 1) sum.indie += 1;
-    const reachable = Boolean(
-      record.website || record.phone || record.email || record.instagram || record.facebook,
-    );
-    if (reachable) sum.reachable += 1;
+    const contact = contactability(record);
+    if (contact.reachable) sum.reachable += 1;
     else sum.unreachable += 1;
     if (!record.city) sum.missingCity += 1;
-    if (record.emailSource === "homepage" || record.emailSource === "contact-page") sum.siteFound += 1;
-    else if (record.emailSource === "overture") sum.overtureEmails += 1;
-    else if (record.emailSource === "osm") sum.osmEmails += 1;
-    else if (String(record.emailSource || "").startsWith("source:")) {
-      sum.supplementalEmails += 1;
-    } else if (record.email) sum.unknownEmails += 1;
+    if (contact.siteFoundEmail) sum.siteFound += 1;
+    else if (contact.datasetEmail) {
+      if (record.emailSource === "overture") sum.overtureEmails += 1;
+      else sum.supplementalEmails += 1;
+    } else if (contact.osmEmail) sum.osmEmails += 1;
+    else if (contact.unknownEmail) sum.unknownEmails += 1;
     return sum;
   },
   {

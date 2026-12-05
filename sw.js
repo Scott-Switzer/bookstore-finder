@@ -1,7 +1,8 @@
-// Cache only the local shell. Map tiles, Leaflet and future API responses stay
-// network-only: a stale map or stale shop data is worse than no offline view.
-// Bump CACHE whenever a shell file changes.
-const CACHE = "bookloop-shell-v1";
+// Cache only the shell allowlist. Map tiles, Leaflet, future /v1 API responses
+// and anything under /api/ or /data/ stay network-only: a stale map or a stale
+// personalized response is worse than no offline view. The shell is
+// network-first, with the cache as the offline fallback.
+const CACHE = "bookloop-shell-v2";
 const SHELL = [
   "./",
   "./index.html",
@@ -17,6 +18,10 @@ const SHELL = [
   "./icons/icon-maskable-512.png",
   "./icons/apple-touch-icon.png",
 ];
+const INDEX = new URL("./index.html", self.location.href).href;
+const SHELL_PATHS = new Set(
+  SHELL.map((path) => new URL(path, self.location.href).pathname),
+);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -44,42 +49,33 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes("/api/") || url.pathname.includes("/data/")) return;
-
-  if (request.mode === "navigate") {
-    event.respondWith(
-      (async () => {
-        try {
-          const response = await fetch(request);
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-          return response;
-        } catch {
-          return (
-            (await caches.match(request)) ||
-            (await caches.match("./index.html")) ||
-            new Response("Offline", {
-              status: 503,
-              headers: { "content-type": "text/plain; charset=utf-8" },
-            })
-          );
-        }
-      })(),
-    );
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/v1/") ||
+    url.pathname.startsWith("/data/")
+  ) {
     return;
   }
+  if (!SHELL_PATHS.has(url.pathname)) return;
 
   event.respondWith(
-    caches.match(request).then((hit) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            caches.open(CACHE).then((cache) => cache.put(request, response.clone()));
-          }
-          return response;
-        })
-        .catch(() => hit);
-      return hit || network;
-    }),
+    (async () => {
+      try {
+        const response = await fetch(request);
+        if (response.ok) {
+          caches.open(CACHE).then((cache) => cache.put(request, response.clone()));
+        }
+        return response;
+      } catch {
+        return (
+          (await caches.match(request)) ||
+          (request.mode === "navigate" ? await caches.match(INDEX) : null) ||
+          new Response("Offline", {
+            status: 503,
+            headers: { "content-type": "text/plain; charset=utf-8" },
+          })
+        );
+      }
+    })(),
   );
 });

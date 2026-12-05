@@ -184,7 +184,7 @@ In priority order:
    closed, misclassified, or a real gap worth a phone call.
 3. **Review same-name groups in one city.** The coverage report counts them per state.
    Real branches stay; duplicates merge.
-4. **Ship one city guide (Seattle).** It has 118 listings, 28 site-found emails and only
+4. **Ship one city guide (Seattle).** It has 119 listings, 28 site-found emails and only
    5 indie shops without a contact channel — the best ratio in the launch set.
 5. **Then ask associations.** The data gives the ask credibility: "we already list 560
    Washington shops; we are missing 62 with no contact channel."
