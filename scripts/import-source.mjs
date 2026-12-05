@@ -181,6 +181,7 @@ const sorted = usable.sort(
 );
 const emailCount = sorted.filter((record) => record.email).length;
 const websiteCount = sorted.filter((record) => record.website).length;
+const duplicateIds = skipped.filter((entry) => entry.reason === "duplicate-id").length;
 const reviewRows = [
   ...sorted.map((record) => ({
     status: "imported",
@@ -264,6 +265,7 @@ const payload = {
     imported: sorted.length,
     skipped: skipped.length,
     rejected: rejected.length,
+    duplicateIds,
     geocoded,
     withEmail: emailCount,
     withWebsite: websiteCount,
@@ -282,6 +284,11 @@ console.log(
 );
 if (skipped.length || rejected.length) {
   console.log(`Skipped ${skipped.length}; rejected ${rejected.length}. See ${reviewPath}.`);
+}
+if (duplicateIds) {
+  console.warn(
+    `Warning: ${duplicateIds} rows duplicated an earlier row exactly and were skipped.`,
+  );
 }
 console.log(`Wrote ${outPath}`);
 console.log("Next: node scripts/directory-sync.mjs --skip-enrich   # rebuild, reseed and verify");

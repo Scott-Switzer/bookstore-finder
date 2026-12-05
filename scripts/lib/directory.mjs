@@ -856,7 +856,8 @@ export function toCsv(records, columns) {
   const lines = records.map((record) =>
     columns.map((column) => csvEscape(typeof column.value === "function" ? column.value(record) : record[column.key])).join(","),
   );
-  return `${[header, ...lines].join("\r\n")}\r\n`;
+  // LF keeps generated files clean in git; CSV readers and Excel accept it.
+  return `${[header, ...lines].join("\n")}\n`;
 }
 
 /** Write beside the target and rename, so a crash never leaves a half file. */

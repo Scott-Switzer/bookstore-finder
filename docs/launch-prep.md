@@ -24,7 +24,7 @@ state, not a send history.
 | Email from OSM tags | 476 |
 | With a social profile (OSM or site-enriched) | 958 |
 | Reachable by any channel | 16,381 |
-| No email, website or phone | 2,770 |
+| No email, website, phone or social | 2,770 |
 | Eligible for outreach (indie + email, after suppression) | 9,148 |
 
 ### The benchmark that reframes coverage
@@ -38,10 +38,12 @@ contacting the 2,770 shops with no channel, and reviewing same-name groups. Run
 `node scripts/coverage-gaps.mjs`; the generated `data/coverage-gaps-report.md` is the work
 queue, and `docs/data-sources.md` records which sources are worth adding.
 
-The gap is not evenly spread. The strongest states already have enough shops for a credible city
-guide; the weakest combine small absolute counts with low email coverage:
+The gap is not evenly spread. Large states with solid email coverage already have enough shops
+for a credible city guide; the weakest combine small absolute counts with low email coverage.
+The highest percentage coverage is in smaller states (Vermont 76%, Alaska 68%, Iowa 66%), where
+one dataset match moves the rate; the large-state list below is the useful planning set.
 
-- **Strongest email states:** Michigan 60% (392 of 651), Pennsylvania 58% (488 of 836), Illinois 58% (402 of 689), New York 57% (745 of 1,304), Ohio 56% (370 of 660), Texas 55% (681 of 1,244)
+- **Large states with the strongest email coverage:** Michigan 60% (392 of 651), Pennsylvania 58% (488 of 836), Illinois 58% (402 of 689), New York 57% (745 of 1,304), Ohio 56% (370 of 660), Texas 55% (681 of 1,244)
 - **Largest coverage gaps:** Hawaii 41% (29 of 71), Washington DC 44% (31 of 71), Arizona 48% (154 of 320); by absolute count, California has 1,042 shops without an email, Texas 563, New York 559, Florida 471 and Pennsylvania 348
 
 This is enough to begin shop and association conversations. It is not enough to call the
@@ -54,7 +56,7 @@ found on the shop's own site, while 9,820 came from Overture and 476 from OSM ta
 | Market | Shops | Independent | Email | Site-found |
 | --- | ---: | ---: | ---: | ---: |
 | Seattle, WA | 118 | 100 | 80 | 28 |
-| New York City (5 boroughs) | 425 | 363 | 247 | 24 |
+| New York City (five-borough aggregate) | 425 | 363 | 247 | 24 |
 | Chicago, IL | 187 | 160 | 110 | 14 |
 
 Seattle, New York City and Chicago each already have at least 10 site-found emails, so they can
@@ -215,10 +217,10 @@ What we give the shop:
 | 9–12 | City-guide templates and a 100-reader soft beta | Retention and contribution data |
 
 **Launch gate:** at least 10 site-found shops in each of Seattle, New York and Chicago
-(currently 28, 24 and 14), 1,000 site-found emails in total (currently 550), 25% of the
-directory reachable by any email (currently 57%), 50 claimed listings, three partner
-organizations, legal pages live, and a data refresh within the last 30 days. Until then, keep improving coverage rather than opening
-the doors.
+(currently 28, 24 and 14), 1,000 site-found emails in total (currently 550), at least 10% of
+independent shops with a site-found or human-verified email (currently 550 site-found, 3.6%),
+50 claimed listings, three partner organizations, legal pages live, and a data refresh within
+the last 30 days. Until then, keep improving coverage rather than opening the doors.
 
 ## Related plans
 

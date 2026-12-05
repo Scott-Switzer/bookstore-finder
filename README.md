@@ -6,6 +6,8 @@ A playful, small static bookstore finder for the pilot cities Singapore, New Yor
 
 Serve this folder with any static file server (for example, `python -m http.server 8000`) and open the local address in a browser. Serving over HTTP avoids cross-origin restrictions that can affect `file://` pages. The prototype loads Leaflet and map tiles over the internet.
 
+The prototype is installable: `manifest.webmanifest`, `icons/` and `sw.js` provide a PWA shell (the service worker needs HTTP, not `file://`). The listings are still fictional sample data.
+
 ## Prototype data
 
 The bookstore finder and `events.html` use fictional sample records from `prototype-data.js` and `events.js`. These are deliberately labeled as samples in the UI and exist only to make the vibe filters, map pins, city selector, event cards, and date filters testable. They are not real bookstore or event recommendations.

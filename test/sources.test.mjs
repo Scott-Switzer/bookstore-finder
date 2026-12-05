@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { parseCsv } from "../scripts/lib/directory.mjs";
 import {
   benchmarkRatio,
@@ -7,10 +10,12 @@ import {
   buildStateCoverage,
   buildWorkQueue,
   censusAddressCsv,
+  loadImportedSources,
   normalizeSocial,
   normalizeSourceRecord,
   parseCensusGeocodeResponse,
   parseQcewStateCsv,
+  prepareImportedSource,
   sourceSlug,
   validateImportedRecord,
 } from "../scripts/lib/sources.mjs";
@@ -30,6 +35,8 @@ test("slugifies a source name and rejects unusable ones", () => {
   assert.equal(sourceSlug("  PNBA  "), "pnba");
   assert.throws(() => sourceSlug("a"));
   assert.throws(() => sourceSlug("///"));
+  assert.throws(() => sourceSlug("OSM"), /reserved/);
+  assert.throws(() => sourceSlug("overture"), /reserved/);
 });
 
 test("normalises a permitted member-list row and keeps a stable id", () => {
@@ -54,7 +61,7 @@ test("normalises a permitted member-list row and keeps a stable id", () => {
   const first = normalizeSourceRecord(raw, meta);
   const second = normalizeSourceRecord(raw, meta);
   assert.equal(first.reason, null);
-  assert.match(first.record.id, /^caliba-[a-f0-9]{12}$/);
+  assert.match(first.record.id, /^caliba-row-[a-f0-9]{8}$/);
   assert.equal(first.record.id, second.record.id);
   assert.equal(first.record.state, "OR");
   assert.equal(first.record.email, "hi@cedar.example");
@@ -82,6 +89,75 @@ test("classifies a chain in an imported list and rejects unusable rows", () => {
     normalizeSourceRecord({ name: "Cedar Books", lat: 48.8, lon: 2.3 }, meta).reason,
     "outside-us",
   );
+});
+
+test("prepares an imported source through one trust boundary", () => {
+  const payload = {
+    source: "caliba",
+    license: "Member list supplied for this pilot",
+    records: [
+      {
+        id: "caliba-row-abcd1234",
+        name: "Cedar Books",
+        lat: 45.52,
+        lon: -122.68,
+        email: "hi@cedar.example",
+        emailSource: "homepage",
+      },
+    ],
+  };
+  const prepared = prepareImportedSource(payload, { resolveState: () => "OR" });
+  assert.equal(prepared.records[0].state, "OR");
+  assert.equal(prepared.records[0].emailSource, "source:caliba");
+  assert.equal(prepared.records[0].source, "caliba");
+  assert.throws(() => prepareImportedSource({ ...payload, source: "osm" }), /reserved/);
+  assert.throws(() => prepareImportedSource({ ...payload, license: "" }), /licence/);
+  assert.throws(
+    () =>
+      prepareImportedSource({
+        ...payload,
+        records: [payload.records[0], payload.records[0]],
+      }),
+    /duplicate record id/,
+  );
+});
+
+test("loads source files from disk and rejects a reserved slug", () => {
+  const dir = mkdtempSync(join(tmpdir(), "bookloop-sources-"));
+  try {
+    writeFileSync(
+      join(dir, "caliba.json"),
+      JSON.stringify({
+        source: "caliba",
+        license: "permission",
+        records: [
+          {
+            id: "caliba-row-abcd1234",
+            name: "Cedar Books",
+            lat: 45.52,
+            lon: -122.68,
+          },
+        ],
+      }),
+    );
+    const loaded = loadImportedSources(dir, { resolveState: () => "OR" });
+    assert.equal(loaded.records.length, 1);
+    assert.equal(loaded.sources[0].source, "caliba");
+    assert.equal(loaded.records[0].emailSource, null);
+    assert.equal(loaded.records[0].state, "OR");
+
+    writeFileSync(
+      join(dir, "osm.json"),
+      JSON.stringify({
+        source: "osm",
+        license: "permission",
+        records: [{ id: "osm-row-1", name: "Wrong Layer", lat: 45.52, lon: -122.68 }],
+      }),
+    );
+    assert.throws(() => loadImportedSources(dir), /reserved/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("accepts a bare social handle and rejects a non-profile value", () => {
@@ -193,6 +269,15 @@ test("builds state coverage with contact, freshness, duplicate and benchmark fie
   assert.equal(ny.gapScore, 5);
 });
 
+test("keeps a benchmark-only state visible as a gap", () => {
+  const rows = buildStateCoverage([], { byState: { VT: { establishments: 10 } } });
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].state, "VT");
+  assert.equal(rows[0].listings, 0);
+  assert.equal(rows[0].benchmark, 10);
+  assert.equal(rows[0].ratio, 0);
+});
+
 test("counts same-name groups in one city for duplicate review", () => {
   const base = {
     state: "OR",
@@ -210,6 +295,23 @@ test("counts same-name groups in one city for duplicate review", () => {
     { ...base, id: "c", name: "Cedar Books", city: "Eugene" },
   ]);
   assert.equal(rows[0].duplicateReviewGroups, 1);
+});
+
+test("groups city spellings that differ only by case and spacing", () => {
+  const record = (id, city) => ({
+    id,
+    name: `Shop ${id}`,
+    city,
+    state: "AL",
+    lat: 33.5,
+    lon: -86.8,
+    isIndie: 1,
+  });
+  const cities = buildCityCoverage([record("a", "Homewood"), record("b", "homewood")], {
+    minListings: 2,
+  });
+  assert.equal(cities.length, 1);
+  assert.equal(cities[0].listings, 2);
 });
 
 test("builds a city view only for places above the row threshold", () => {
@@ -282,7 +384,51 @@ test("builds a row-level work queue and skips site-found emails and chains", () 
   assert.equal(queue[1].reason, "verify-dataset-email");
   assert.equal(queue[2].reason, "no-contact-channel");
   assert.equal(queue[2].id, "a");
+  assert.equal(queue[2].flags, "");
   assert.ok(!queue.some((row) => row.id === "c" || row.id === "e"));
+
+  const flagged = buildWorkQueue(
+    [
+      {
+        ...base,
+        id: "f",
+        name: "Campus Comics",
+        city: null,
+        website: "https://www.bkstr.com/campus",
+      },
+    ],
+    { limit: 1 },
+  );
+  assert.match(flagged[0].flags, /comics/);
+  assert.match(flagged[0].flags, /campus/);
+  assert.match(flagged[0].flags, /missing-city/);
+});
+
+test("keeps a city-weighted share of the work queue", () => {
+  const record = (id, city) => ({
+    id,
+    name: `Shop ${id}`,
+    city,
+    state: "OR",
+    lat: 45.5,
+    lon: -122.6,
+    isIndie: 1,
+    website: null,
+    email: null,
+    emailSource: null,
+    phone: null,
+    instagram: null,
+    facebook: null,
+  });
+  const records = [
+    ...Array.from({ length: 10 }, (_, index) => record(`c${index}`, "Portland")),
+    ...Array.from({ length: 5 }, (_, index) => record(`m${index}`, null)),
+  ];
+  const queue = buildWorkQueue(records, { limit: 4 });
+  assert.equal(queue.length, 4);
+  assert.equal(queue.filter((row) => row.city).length, 3);
+  assert.equal(queue.filter((row) => !row.city).length, 1);
+  assert.match(queue.find((row) => !row.city).flags, /missing-city/);
 });
 
 test("validates an already-normalised supplemental record", () => {

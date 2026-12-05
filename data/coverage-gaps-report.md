@@ -1,6 +1,6 @@
 # Coverage gaps — where to work next
 
-Generated 2026-12-04T23:46:12.998Z from `data/us-bookstores.json` (19,151 rows).
+Generated 2026-12-05T00:16:05.185Z from `data/us-bookstores.json` (19,151 rows).
 
 This report is deliberately about **verified contactability**, not row count. A directory
 that adds more unverified rows makes the outreach queue worse, not better.
@@ -14,7 +14,9 @@ that adds more unverified rows makes the outreach queue worse, not better.
 - No email, website, phone or social: 2,770
 - Email found on the shop's own site: 550
 - Email supplied by Overture (unverified): 9,820
+- Email from OSM tags (unverified): 476
 - Email supplied by a supplemental directory: 0
+- Email with no recorded source: 0
 - Rows with no city: 1,442
 
 > **Read this first.** The directory holds more listings than the official count of private
@@ -27,7 +29,7 @@ it includes news dealers, so it is an order-of-magnitude sanity check rather tha
 
 ## Priority states by gap score
 
-Gap score weights indie shops with no contact channel (×4), unverified dataset emails (×0.5),
+Gap score weights indie shops with no contact channel (×4), unverified emails (×0.5),
 missing cities (×2), indie shops without a website (×1), stale enrichment (×0.25) and same-name
 groups that need a duplicate review (×2). It is a prioritization index, not a quality grade.
 
@@ -85,14 +87,14 @@ groups that need a duplicate review (×2). It is a prioritization index, not a q
 Cities with at least 10 listings, sorted by size. Site-found email is the number a city
 guide can actually use; dataset email still needs verification.
 
-| City | State | Listings | Indie | Site-found email | Dataset email | Unverified share | Indie without contact |
+| City | State | Listings | Indie | Site-found email | Unverified email | Unverified share | Indie without contact |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | New York | NY | 291 | 246 | 16 | 161 | 91% | 19 |
 | Chicago | IL | 187 | 160 | 14 | 96 | 87.3% | 12 |
 | Los Angeles | CA | 154 | 129 | 3 | 85 | 96.6% | 10 |
 | Houston | TX | 126 | 95 | 0 | 68 | 100% | 8 |
 | Portland | OR | 122 | 108 | 10 | 70 | 87.5% | 10 |
-| Seattle | WA | 118 | 100 | 28 | 52 | 65% | 5 |
+| seattle | WA | 119 | 101 | 28 | 53 | 65.4% | 5 |
 | Brooklyn | NY | 112 | 102 | 8 | 51 | 86.4% | 11 |
 | San Francisco | CA | 104 | 88 | 8 | 54 | 87.1% | 7 |
 | Philadelphia | PA | 97 | 86 | 4 | 54 | 93.1% | 6 |
@@ -129,35 +131,43 @@ queue in `data/coverage-workqueue.csv` is balanced across the cheapest action fi
 contact channels and missing city, but the queue is ordered by the action that costs least.
 This is a verification list, not a send list.
 
-| Urgency | Action | Shop | City | State | Website | Dataset email |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 100 | crawl-for-email | ReUsed Bookstore | — | AK | https://www.valleyrecycling.org/reused-bookstore | — |
-| 100 | crawl-for-email | Saint Paul's Corner Bookstore and Gifts | — | AK | https://www.holyfamilycathedral.org/st.-paul-s-corner.html | — |
-| 100 | crawl-for-email | The Deep Comic Books | — | AL | https://www.deepcomics.com | — |
-| 100 | crawl-for-email | Punk Truck Stop | — | AR | https://punktruckstop.bigcartel.com | — |
-| 100 | crawl-for-email | The Tattered Page | — | AR | https://thetatteredpage.store | — |
-| 100 | crawl-for-email | Big Brother Comics | — | CA | http://www.bigbrothercomics.net | — |
-| 100 | crawl-for-email | Blaqk Door | — | CA | https://www.facebook.com/BlaqkDoor | — |
-| 100 | crawl-for-email | Bonita-Sunnyside Friends of the Library;Bonita Sunnyside Friends of the Library | — | CA | https://bonitasunnysidefol.org | — |
-| 100 | crawl-for-email | Bound Together Anarchist Collective Bookstore | — | CA | https://boundtogether.org | — |
-| 100 | crawl-for-email | Chico State Wildcat Store | — | CA | https://www.bkstr.com/chicostatewildcatstore | — |
-| 100 | crawl-for-email | Dark Carnival | — | CA | http://darkcarnival.com | — |
-| 100 | crawl-for-email | East Bay Booksellers | — | CA | https://www.ebbooksellers.com | — |
-| 100 | crawl-for-email | Hennessey & Ingalls, Art and Architecture Bookstore | — | CA | https://www.hennesseyingalls.com | — |
-| 100 | crawl-for-email | Hollywood Book and Poster Company | — | CA | http://www.hollywoodbookandposter.com | — |
-| 100 | crawl-for-email | Holy Virgin Cathedral Bookstore | — | CA | https://hvcbookstore.com | — |
-| 100 | crawl-for-email | Isotope - The Comic Book Lounge | — | CA | http://isotopecomics.com | — |
-| 100 | crawl-for-email | Levin & Company | — | CA | https://de-de.facebook.com/pages/Levin-Company/311126756572 | — |
-| 100 | crawl-for-email | Linden Tree Books | — | CA | https://www.lindentreebooks.com | — |
-| 100 | crawl-for-email | MYLR Bookstore | — | CA | https://www.mylrgallery.com | — |
-| 100 | crawl-for-email | Napa Bookmine | — | CA | https://www.napabookmine.com/napa-bookmine-oxbow | — |
+Review flags mark rows that may not be independent bookshops (comics, campus stores,
+Friends-of-the-Library) or that are missing a city. Flags are hints, not verdicts.
+
+Five examples per action, so one hard bucket does not fill the table. The CSV is ordered
+by the cheapest action first.
+
+| Urgency | Action | Flags | Shop | City | State | Website | Unverified email |
+| ---: | --- | --- | --- | --- | --- | --- | --- |
+| 80 | crawl-for-email | — | Alaska Center For the Book | Anchorage | AK | https://www.alaskacenterforthebook.org/contact-us-2 | — |
+| 80 | crawl-for-email | — | Cook Inlet Book Company | Anchorage | AK | http://cookinleteyewear.com | — |
+| 80 | crawl-for-email | — | The Ivy Bookshop | Fairbanks | AK | https://linktr.ee/theivyfbx | — |
+| 80 | crawl-for-email | — | Alaska Robotics | Juneau | AK | http://store.alaskarobotics.com | — |
+| 80 | crawl-for-email | — | Hearthside Books & Toys | Juneau | AK | https://hearthsidebooks.com | — |
+| 70 | verify-dataset-email | — | Alaska Geographic Association | Anchorage | AK | http://www.alaskageographic.org | swarnock@alaskageographic.org |
+| 70 | verify-dataset-email | — | Beauty and The Book - Romance Bookstore | Anchorage | AK | — | beautyandthebookak@gmail.com |
+| 70 | verify-dataset-email | — | Book Shelf | Anchorage | AK | http://bookshelfwinona.com | bookshlf@mtaonline.net |
+| 70 | verify-dataset-email | — | Bosco's | Anchorage | AK | http://www.boscos.com | info@boscos.com |
+| 70 | verify-dataset-email | — | Bosco's | Anchorage | AK | http://www.boscos.com | orders@boscos.com |
+| 40 | social-or-phone-only | — | Mary Ann's Mostly Books | Apache Junction | AZ | — | — |
+| 40 | social-or-phone-only | — | Singing Wind Bookshop | Benson | AZ | — | — |
+| 40 | social-or-phone-only | comics | Apache Comics | Mesa | AZ | — | — |
+| 40 | social-or-phone-only | — | Dog-Eared Pages Used Books | Phoenix | AZ | — | — |
+| 40 | social-or-phone-only | — | Reader's Oasis Books | Quartzsite | AZ | — | — |
+| 110 | no-contact-channel | — | Anch BookStore | Anchorage | AK | — | — |
+| 110 | no-contact-channel | — | Fairbanks AK Eagle Plaza | Fairbanks | AK | — | — |
+| 110 | no-contact-channel | — | The Ivy Romance Bookstore | Fairbanks | AK | — | — |
+| 110 | no-contact-channel | — | Already Read | Kenai | AK | — | — |
+| 110 | no-contact-channel | — | Top Of The World Art & Collectibles | Alabaster | AL | — | — |
 
 ## The work queue
 
-1. **Verify before adding.** The 9,820 Overture emails are a queue, not a send list. Run an MX
-   check, then a site check, and record `emailSource` when an address is confirmed.
-2. **Fix the unreachable rows first.** An indie shop with no website, phone or email is either
-   closed, misclassified, or a real gap worth a phone call. Review the largest states first.
+1. **Verify before adding.** The 9,820 Overture emails and
+   476 OSM emails are a queue, not a send list. Run an MX check, then a
+   site check, and record `emailSource` when an address is confirmed.
+2. **Fix the unreachable rows first.** The 2,770 shops with no website,
+   phone, email or social are either closed, misclassified, or a real gap worth a phone call.
+   Review the largest states first.
 3. **Duplicate review.** Same-name groups in one city are either real branches or a missed
    merge. Review them before a city guide ships.
 4. **Add only permitted sources.** Association member lists, shop submissions and partner

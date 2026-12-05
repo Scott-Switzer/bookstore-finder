@@ -203,7 +203,7 @@ test("escapes CSV fields and builds a header row", () => {
       { key: "city", label: "city" },
     ],
   );
-  assert.equal(csv, 'name,city\r\nCedar Books,Portland\r\n"A, B & C","New\nYork"\r\n');
+  assert.equal(csv, 'name,city\nCedar Books,Portland\n"A, B & C","New\nYork"\n');
 });
 
 test("normalises websites and rejects non-http values", () => {

@@ -6,6 +6,7 @@
 // coverage report and the tests share one implementation.
 
 import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import {
   csvEscape,
   isChain,
@@ -116,6 +117,27 @@ export function normalizeKey(value) {
     .replace(/^_+|_+$/g, "");
 }
 
+const SOURCE_SLUG = /^[a-z0-9][a-z0-9-]{1,47}$/;
+const RESERVED_SOURCE_SLUGS = new Set(["osm", "overture"]);
+
+/**
+ * Validate a source slug. `osm` and `overture` are reserved for the base
+ * layers: an imported row tagged `osm` would be counted as OpenStreetMap data
+ * and break the attribution and licence story.
+ */
+export function assertSourceSlug(value) {
+  const slug = String(value || "").trim();
+  if (!SOURCE_SLUG.test(slug)) {
+    throw new Error(
+      "A source needs a slug of 2–48 lowercase letters, digits or dashes (for example caliba).",
+    );
+  }
+  if (RESERVED_SOURCE_SLUGS.has(slug)) {
+    throw new Error(`"${slug}" is reserved for the base directory; choose a different source name.`);
+  }
+  return slug;
+}
+
 /** A stable, URL-safe source slug such as `caliba` or `pnba-members`. */
 export function sourceSlug(value) {
   const slug = String(value || "")
@@ -124,10 +146,7 @@ export function sourceSlug(value) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 48);
-  if (slug.length < 2) {
-    throw new Error("A source needs a slug of at least two letters (for example --name=caliba).");
-  }
-  return slug;
+  return assertSourceSlug(slug);
 }
 
 function pick(raw, key) {
@@ -220,19 +239,21 @@ export function normalizeSourceRecord(raw, meta = {}) {
 
   const sourceRecordId = clean(pick(raw, "sourceId"), 80);
   const recordSlug = sourceRecordId
-    ? sourceRecordId.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+    ? sourceRecordId.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40)
     : "";
-  const fingerprint = [
-    source,
-    sourceRecordId || normalizeName(name),
+  // A member list's local id is not guaranteed unique (many use 1, 2, 3...).
+  // Hashing the identity fields keeps two rows with the same local id apart,
+  // and stays stable when only phone, email or website changes.
+  const identity = [
+    sourceRecordId || "",
+    normalizeName(name),
     normalizeName(pick(raw, "street") || ""),
     normalizeName(pick(raw, "city") || ""),
     state || "",
     clean(pick(raw, "postcode"), 12) || "",
   ].join("|");
-  const id = `${source}-${
-    recordSlug || createHash("sha256").update(fingerprint).digest("hex").slice(0, 12)
-  }`;
+  const identityHash = createHash("sha256").update(identity).digest("hex").slice(0, 8);
+  const id = `${source}-${recordSlug || "row"}-${identityHash}`;
 
   return {
     record: {
@@ -307,6 +328,116 @@ export function validateImportedRecord(record, meta) {
   }
   if (!isUsCoordinates(Number(record.lat), Number(record.lon))) return "outside-us";
   return null;
+}
+
+/**
+ * Validate and prepare one imported source payload. This is the single trust
+ * boundary for `data/extra-sources/*.json`: the importer writes the file, the
+ * build reads it through this function, and tests exercise the same path.
+ *
+ * Throws on a reserved/bad slug, a missing licence, no usable rows or a
+ * duplicate id. `resolveState(lat, lon)` fills a missing state from coordinates.
+ */
+export function prepareImportedSource(payload, { file = "source", resolveState = null } = {}) {
+  let source;
+  try {
+    source = assertSourceSlug(payload?.source);
+  } catch (error) {
+    throw new Error(`${file}: ${error.message}`);
+  }
+  if (!Array.isArray(payload?.records)) {
+    throw new Error(`${file}: no records array.`);
+  }
+  if (!String(payload?.license || "").trim()) {
+    throw new Error(
+      `${file}: no licence or permission note. Re-import it with scripts/import-source.mjs --license=..., or remove the file.`,
+    );
+  }
+
+  const records = [];
+  const seen = new Set();
+  let skipped = 0;
+  for (const record of payload.records) {
+    const reason = validateImportedRecord(record, { source });
+    if (reason) {
+      skipped += 1;
+      continue;
+    }
+    const prepared = {
+      ...record,
+      source,
+      sourceUrl: record.sourceUrl || payload.sourceUrl || null,
+      // Never trust an imported emailSource: every imported address is a
+      // supplemental address until a human verifies it against the shop.
+      emailSource: record.email ? `source:${source}` : null,
+    };
+    if (
+      !prepared.state &&
+      resolveState &&
+      Number.isFinite(Number(prepared.lat)) &&
+      Number.isFinite(Number(prepared.lon))
+    ) {
+      prepared.state = resolveState(Number(prepared.lat), Number(prepared.lon)) || null;
+    }
+    if (seen.has(prepared.id)) {
+      throw new Error(
+        `${file}: duplicate record id "${prepared.id}" after normalisation. Re-import the list; ids must be unique.`,
+      );
+    }
+    seen.add(prepared.id);
+    records.push(prepared);
+  }
+  if (!records.length) {
+    throw new Error(`${file}: no valid records.`);
+  }
+  return {
+    source,
+    label: payload.label || source,
+    license: String(payload.license).trim(),
+    sourceUrl: payload.sourceUrl || null,
+    checkedAt: payload.checkedAt || null,
+    records,
+    skipped,
+  };
+}
+
+/** Read every permitted source file in a directory through the shared boundary. */
+export function loadImportedSources(dir, { resolveState = null } = {}) {
+  if (!existsSync(dir)) return { records: [], sources: [], skipped: 0 };
+  const files = readdirSync(dir)
+    .filter((file) => file.endsWith(".json") && !file.endsWith("-review.json"))
+    .sort();
+  const records = [];
+  const sources = [];
+  const seenSources = new Set();
+  let skipped = 0;
+  for (const file of files) {
+    let payload;
+    try {
+      payload = JSON.parse(readFileSync(`${dir}/${file}`, "utf8"));
+    } catch (error) {
+      throw new Error(`Could not read ${dir}/${file}: ${error.message}`);
+    }
+    const prepared = prepareImportedSource(payload, {
+      file: `${dir}/${file}`,
+      resolveState,
+    });
+    if (seenSources.has(prepared.source)) {
+      throw new Error(`${dir}/${file}: duplicate source slug "${prepared.source}".`);
+    }
+    seenSources.add(prepared.source);
+    records.push(...prepared.records);
+    skipped += prepared.skipped;
+    sources.push({
+      source: prepared.source,
+      label: prepared.label,
+      license: prepared.license,
+      sourceUrl: prepared.sourceUrl,
+      checkedAt: prepared.checkedAt,
+      records: prepared.records.length,
+    });
+  }
+  return { records, sources, skipped };
 }
 
 // ---------------------------------------------------------------------------
@@ -468,9 +599,7 @@ function isSiteFoundEmail(record) {
 
 function isDatasetEmail(record) {
   return (
-    record.emailSource === "overture" ||
-    record.emailSource === "osm" ||
-    String(record.emailSource || "").startsWith("source:")
+    record.emailSource === "overture" || String(record.emailSource || "").startsWith("source:")
   );
 }
 
@@ -488,6 +617,8 @@ export function contactability(record) {
     reachable: hasEmail || hasWebsite || hasPhone || hasSocial,
     siteFoundEmail: isSiteFoundEmail(record),
     datasetEmail: isDatasetEmail(record),
+    osmEmail: record.emailSource === "osm",
+    unverifiedEmail: isDatasetEmail(record) || record.emailSource === "osm",
   };
 }
 
@@ -511,6 +642,8 @@ export function buildStateCoverage(records, benchmarks = null, { now = Date.now(
         withEmail: 0,
         siteFoundEmails: 0,
         datasetEmails: 0,
+        osmEmails: 0,
+        unverifiedEmails: 0,
         withWebsite: 0,
         withPhone: 0,
         withSocial: 0,
@@ -537,6 +670,8 @@ export function buildStateCoverage(records, benchmarks = null, { now = Date.now(
     if (contact.hasEmail) row.withEmail += 1;
     if (contact.siteFoundEmail) row.siteFoundEmails += 1;
     if (contact.datasetEmail) row.datasetEmails += 1;
+    if (contact.osmEmail) row.osmEmails += 1;
+    if (contact.unverifiedEmail) row.unverifiedEmails += 1;
     if (contact.hasWebsite) row.withWebsite += 1;
     if (contact.hasPhone) row.withPhone += 1;
     if (contact.hasSocial) row.withSocial += 1;
@@ -567,6 +702,10 @@ export function buildStateCoverage(records, benchmarks = null, { now = Date.now(
   }
 
   const byState = benchmarks?.byState || {};
+  // A state with zero listings is the largest possible gap; keep it visible.
+  for (const state of Object.keys(byState)) {
+    if (!groups.has(state)) rowFor(state);
+  }
   return [...groups.values()]
     .map((row) => {
       const benchmark = Number(byState[row.state]?.establishments ?? byState[row.state] ?? NaN);
@@ -575,7 +714,7 @@ export function buildStateCoverage(records, benchmarks = null, { now = Date.now(
         benchmark: Number.isFinite(benchmark) ? benchmark : null,
         ratio: benchmarkRatio(row.listings, benchmark),
         unverifiedEmailShare: row.withEmail
-          ? Number(((row.datasetEmails / row.withEmail) * 100).toFixed(1))
+          ? Number(((row.unverifiedEmails / row.withEmail) * 100).toFixed(1))
           : null,
       };
       enriched.gapScore = coverageGapScore(enriched);
@@ -587,13 +726,36 @@ export function buildStateCoverage(records, benchmarks = null, { now = Date.now(
 /** Weighted, explainable priority index; not a forecast and not a quality score. */
 export function coverageGapScore(row) {
   return Math.round(
-    (Number(row.indieWithoutContact) || 0) * 4 +
-      (Number(row.datasetEmails) || 0) * 0.5 +
+          (Number(row.indieWithoutContact) || 0) * 4 +
+      (Number(row.unverifiedEmails) || 0) * 0.5 +
       (Number(row.missingCity) || 0) * 2 +
       (Number(row.noWebsiteIndie) || 0) * 1 +
       (Number(row.staleEnriched) || 0) * 0.25 +
       (Number(row.duplicateReviewGroups) || 0) * 2,
   );
+}
+
+/** Flags a reviewer should see before treating a row as an independent bookshop. */
+function workQueueFlags(record) {
+  const flags = [];
+  if (/\b(comics?|manga)\b/i.test(record.name)) flags.push("comics");
+  if (/\bfriends of (the )?[a-z .'-]{0,40}library\b/i.test(record.name)) {
+    flags.push("friends-of-library");
+  }
+  let host = "";
+  try {
+    host = new URL(record.website).hostname.replace(/^www\./, "").toLowerCase();
+  } catch {
+    host = "";
+  }
+  if (
+    /\b(college|university|campus)\b/i.test(record.name) ||
+    /(^|\.)(edu|bkstr\.com|bncollege\.com|follett\.com)$/.test(host)
+  ) {
+    flags.push("campus");
+  }
+  if (!record.city) flags.push("missing-city");
+  return flags.join("|");
 }
 
 /**
@@ -617,7 +779,7 @@ export function buildWorkQueue(records, { limit = 500, now = Date.now() } = {}) 
     } else if (contact.hasWebsite) {
       // A crawlable site with no email is cheaper than a dataset address to verify.
       priority += contact.hasEmail ? 70 : 80;
-      reason = contact.hasEmail ? "verify-dataset-email" : "crawl-for-email";
+      reason = contact.unverifiedEmail ? "verify-dataset-email" : "crawl-for-email";
     } else if (contact.hasEmail) {
       priority += 60;
       reason = "verify-dataset-email";
@@ -633,6 +795,7 @@ export function buildWorkQueue(records, { limit = 500, now = Date.now() } = {}) 
     rows.push({
       urgency: priority,
       reason,
+      flags: workQueueFlags(record),
       id: record.id,
       name: record.name,
       city: record.city || "",
@@ -655,6 +818,27 @@ export function buildWorkQueue(records, { limit = 500, now = Date.now() } = {}) 
     a.city.localeCompare(b.city) ||
     a.name.localeCompare(b.name);
 
+  // Most slots go to rows with a city because they can go into a city guide;
+  // keep a fifth for missing-city repair so that gap does not disappear.
+  const takeBalanced = (list, count) => {
+    if (list.length <= count) return list;
+    const withCity = list.filter((row) => row.city);
+    const withoutCity = list.filter((row) => !row.city);
+    const missingQuota = Math.min(withoutCity.length, Math.round(count * 0.2));
+    const cityQuota = Math.min(withCity.length, count - missingQuota);
+    const selected = [
+      ...withCity.slice(0, cityQuota),
+      ...withoutCity.slice(0, missingQuota),
+    ];
+    if (selected.length < count) {
+      const chosen = new Set(selected.map((row) => row.id));
+      selected.push(
+        ...list.filter((row) => !chosen.has(row.id)).slice(0, count - selected.length),
+      );
+    }
+    return selected;
+  };
+
   // Do not let the hardest rows crowd out the cheap ones. A crawlable website
   // with no email is the best hour of work; a shop with no channel at all is
   // urgent but needs a person. Take a balanced slice from each action bucket,
@@ -671,10 +855,13 @@ export function buildWorkQueue(records, { limit = 500, now = Date.now() } = {}) 
 
   const perBucket = Math.ceil(limit / actionOrder.length);
   const selected = [];
-  for (const reason of actionOrder) selected.push(...buckets.get(reason).slice(0, perBucket));
+  for (const reason of actionOrder) {
+    selected.push(...takeBalanced(buckets.get(reason), perBucket));
+  }
   if (selected.length < limit) {
     const chosen = new Set(selected.map((row) => row.id));
-    selected.push(...rows.filter((row) => !chosen.has(row.id)).sort(byUrgency).slice(0, limit - selected.length));
+    const remaining = rows.filter((row) => !chosen.has(row.id)).sort(byUrgency);
+    selected.push(...takeBalanced(remaining, limit - selected.length));
   }
   return selected.slice(0, limit);
 }
@@ -684,7 +871,8 @@ export function buildCityCoverage(records, { now = Date.now(), minListings = 10,
   const groups = new Map();
   for (const record of records) {
     if (!record.city || !record.state) continue;
-    const key = `${record.city}|${record.state}`;
+    // City spellings drift (`Homewood` / `homewood`); group on a normalised key.
+    const key = `${normalizeName(record.city)}|${record.state}`;
     if (!groups.has(key)) {
       groups.set(key, {
         city: record.city,
@@ -694,6 +882,8 @@ export function buildCityCoverage(records, { now = Date.now(), minListings = 10,
         withEmail: 0,
         siteFoundEmails: 0,
         datasetEmails: 0,
+        osmEmails: 0,
+        unverifiedEmails: 0,
         reachable: 0,
         indieWithoutContact: 0,
         noWebsiteIndie: 0,
@@ -707,6 +897,8 @@ export function buildCityCoverage(records, { now = Date.now(), minListings = 10,
     if (contact.hasEmail) row.withEmail += 1;
     if (contact.siteFoundEmail) row.siteFoundEmails += 1;
     if (contact.datasetEmail) row.datasetEmails += 1;
+    if (contact.osmEmail) row.osmEmails += 1;
+    if (contact.unverifiedEmail) row.unverifiedEmails += 1;
     if (contact.reachable) row.reachable += 1;
     else if (Number(record.isIndie) === 1) row.indieWithoutContact += 1;
     if (Number(record.isIndie) === 1 && !contact.hasWebsite) row.noWebsiteIndie += 1;
@@ -718,7 +910,7 @@ export function buildCityCoverage(records, { now = Date.now(), minListings = 10,
     .map((row) => ({
       ...row,
       unverifiedEmailShare: row.withEmail
-        ? Number(((row.datasetEmails / row.withEmail) * 100).toFixed(1))
+        ? Number(((row.unverifiedEmails / row.withEmail) * 100).toFixed(1))
         : null,
       gapScore: coverageGapScore(row),
     }))

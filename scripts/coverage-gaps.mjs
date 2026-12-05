@@ -71,9 +71,10 @@ if (!benchmark && !has("no-benchmark")) {
 
 const states = buildStateCoverage(records, benchmark);
 const cities = buildCityCoverage(records, { minListings: minCity, limit: Math.max(top, 40) });
-// Build the full set once for counts, then take the balanced 500-row queue.
-const fullQueue = buildWorkQueue(records, { limit: 50_000 });
-const queue = fullQueue.slice(0, 500);
+// Build the full set once for counts, then build a separately balanced 500-row queue.
+// Slicing the full list would take only the first action bucket.
+const fullQueue = buildWorkQueue(records, { limit: records.length });
+const queue = buildWorkQueue(records, { limit: 500 });
 const queueByReason = fullQueue.reduce((map, row) => {
   map[row.reason] = (map[row.reason] || 0) + 1;
   return map;
@@ -90,9 +91,10 @@ const totals = records.reduce(
     if (!record.city) sum.missingCity += 1;
     if (record.emailSource === "homepage" || record.emailSource === "contact-page") sum.siteFound += 1;
     else if (record.emailSource === "overture") sum.overtureEmails += 1;
+    else if (record.emailSource === "osm") sum.osmEmails += 1;
     else if (String(record.emailSource || "").startsWith("source:")) {
       sum.supplementalEmails += 1;
-    }
+    } else if (record.email) sum.unknownEmails += 1;
     return sum;
   },
   {
@@ -103,7 +105,9 @@ const totals = records.reduce(
     missingCity: 0,
     siteFound: 0,
     overtureEmails: 0,
+    osmEmails: 0,
     supplementalEmails: 0,
+    unknownEmails: 0,
   },
 );
 
@@ -133,6 +137,8 @@ const STATE_COLUMNS = [
   ["withEmail", "with_email"],
   ["siteFoundEmails", "site_found_emails"],
   ["datasetEmails", "dataset_emails"],
+  ["osmEmails", "osm_emails"],
+  ["unverifiedEmails", "unverified_emails"],
   ["unverifiedEmailShare", "unverified_email_share_pct"],
   ["withWebsite", "with_website"],
   ["reachable", "reachable"],
@@ -148,6 +154,7 @@ const STATE_COLUMNS = [
 const QUEUE_COLUMNS = [
   ["urgency", "urgency"],
   ["reason", "reason"],
+  ["flags", "review_flags"],
   ["name", "name"],
   ["city", "city"],
   ["state", "state"],
@@ -172,6 +179,8 @@ const CITY_COLUMNS = [
   ["withEmail", "with_email"],
   ["siteFoundEmails", "site_found_emails"],
   ["datasetEmails", "dataset_emails"],
+  ["osmEmails", "osm_emails"],
+  ["unverifiedEmails", "unverified_emails"],
   ["unverifiedEmailShare", "unverified_email_share_pct"],
   ["reachable", "reachable"],
   ["indieWithoutContact", "indie_without_contact"],
@@ -200,7 +209,9 @@ const report = [
   `- No email, website, phone or social: ${number(totals.unreachable)}`,
   `- Email found on the shop's own site: ${number(totals.siteFound)}`,
   `- Email supplied by Overture (unverified): ${number(totals.overtureEmails)}`,
+  `- Email from OSM tags (unverified): ${number(totals.osmEmails)}`,
   `- Email supplied by a supplemental directory: ${number(totals.supplementalEmails)}`,
+  `- Email with no recorded source: ${number(totals.unknownEmails)}`,
   `- Rows with no city: ${number(totals.missingCity)}`,
   "",
   ...(listingRatio && listingRatio > 1.3
@@ -217,7 +228,7 @@ const report = [
   "",
   "## Priority states by gap score",
   "",
-  "Gap score weights indie shops with no contact channel (×4), unverified dataset emails (×0.5),",
+  "Gap score weights indie shops with no contact channel (×4), unverified emails (×0.5),",
   "missing cities (×2), indie shops without a website (×1), stale enrichment (×0.25) and same-name",
   "groups that need a duplicate review (×2). It is a prioritization index, not a quality grade.",
   "",
@@ -225,7 +236,7 @@ const report = [
   "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
   ...gapRows.map(
     (row) =>
-      `| ${row.state} | ${row.listings} | ${row.indie} | ${row.indieWithoutContact} | ${row.noWebsiteIndie} | ${row.datasetEmails} | ${row.missingCity} | ${row.duplicateReviewGroups} | ${row.gapScore} |`,
+      `| ${row.state} | ${row.listings} | ${row.indie} | ${row.indieWithoutContact} | ${row.noWebsiteIndie} | ${row.unverifiedEmails} | ${row.missingCity} | ${row.duplicateReviewGroups} | ${row.gapScore} |`,
   ),
   "",
   "## Where the directory is thin against the benchmark",
@@ -251,11 +262,11 @@ const report = [
   `Cities with at least ${minCity} listings, sorted by size. Site-found email is the number a city`,
   "guide can actually use; dataset email still needs verification.",
   "",
-  "| City | State | Listings | Indie | Site-found email | Dataset email | Unverified share | Indie without contact |",
+  "| City | State | Listings | Indie | Site-found email | Unverified email | Unverified share | Indie without contact |",
   "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
   ...cities.slice(0, 30).map(
     (row) =>
-      `| ${row.city} | ${row.state} | ${row.listings} | ${row.indie} | ${row.siteFoundEmails} | ${row.datasetEmails} | ${row.unverifiedEmailShare ?? "—"}${row.unverifiedEmailShare === null ? "" : "%"} | ${row.indieWithoutContact} |`,
+      `| ${row.city} | ${row.state} | ${row.listings} | ${row.indie} | ${row.siteFoundEmails} | ${row.unverifiedEmails} | ${row.unverifiedEmailShare ?? "—"}${row.unverifiedEmailShare === null ? "" : "%"} | ${row.indieWithoutContact} |`,
   ),
   "",
   "## Row-level work queue",
@@ -269,19 +280,29 @@ const report = [
   "contact channels and missing city, but the queue is ordered by the action that costs least.",
   "This is a verification list, not a send list.",
   "",
-  "| Urgency | Action | Shop | City | State | Website | Dataset email |",
-  "| ---: | --- | --- | --- | --- | --- | --- |",
-  ...queue.slice(0, 20).map(
-    (row) =>
-      `| ${row.urgency} | ${row.reason} | ${row.name.replace(/\|/g, "\\|")} | ${row.city || "—"} | ${row.state || "—"} | ${row.website || "—"} | ${row.email || "—"} |`,
-  ),
+  "Review flags mark rows that may not be independent bookshops (comics, campus stores,",
+  "Friends-of-the-Library) or that are missing a city. Flags are hints, not verdicts.",
+  "",
+  "Five examples per action, so one hard bucket does not fill the table. The CSV is ordered",
+  "by the cheapest action first.",
+  "",
+  "| Urgency | Action | Flags | Shop | City | State | Website | Unverified email |",
+  "| ---: | --- | --- | --- | --- | --- | --- | --- |",
+  ...["crawl-for-email", "verify-dataset-email", "social-or-phone-only", "no-contact-channel"]
+    .flatMap((reason) => queue.filter((row) => row.reason === reason).slice(0, 5))
+    .map(
+      (row) =>
+        `| ${row.urgency} | ${row.reason} | ${(row.flags || "—").replace(/\|/g, "\\|")} | ${row.name.replace(/\|/g, "\\|")} | ${row.city || "—"} | ${row.state || "—"} | ${row.website || "—"} | ${row.email || "—"} |`,
+    ),
   "",
   "## The work queue",
   "",
-  "1. **Verify before adding.** The 9,820 Overture emails are a queue, not a send list. Run an MX",
-  "   check, then a site check, and record `emailSource` when an address is confirmed.",
-  "2. **Fix the unreachable rows first.** An indie shop with no website, phone or email is either",
-  "   closed, misclassified, or a real gap worth a phone call. Review the largest states first.",
+  `1. **Verify before adding.** The ${number(totals.overtureEmails)} Overture emails and`,
+  `   ${number(totals.osmEmails)} OSM emails are a queue, not a send list. Run an MX check, then a`,
+  "   site check, and record `emailSource` when an address is confirmed.",
+  `2. **Fix the unreachable rows first.** The ${number(totals.unreachable)} shops with no website,`,
+  "   phone, email or social are either closed, misclassified, or a real gap worth a phone call.",
+  "   Review the largest states first.",
   "3. **Duplicate review.** Same-name groups in one city are either real branches or a missed",
   "   merge. Review them before a city guide ships.",
   "4. **Add only permitted sources.** Association member lists, shop submissions and partner",
@@ -315,7 +336,7 @@ if (listingRatio) {
   );
 }
 console.log(
-  `No contact channel: ${number(totals.unreachable)} | site-found email ${number(totals.siteFound)} | unverified dataset email ${number(totals.overtureEmails + totals.supplementalEmails)}`,
+  `No contact channel: ${number(totals.unreachable)} | site-found email ${number(totals.siteFound)} | unverified email ${number(totals.overtureEmails + totals.osmEmails + totals.supplementalEmails + totals.unknownEmails)}`,
 );
 console.log(`Top gap states: ${gapRows.slice(0, 6).map((row) => `${row.state} (${row.gapScore})`).join(", ")}`);
 console.log(`Work queue: ${queue.length} indie shops without a site-found email`);

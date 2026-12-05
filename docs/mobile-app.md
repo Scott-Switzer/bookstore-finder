@@ -1,8 +1,10 @@
 # iOS and Android: the shortest credible path
 
-Planning memo, December 2026. No app is built yet. This is the sequence that gets to the
-App Store and Google Play without doubling the team, and the preparation the web product
-should do now so the app is not a rewrite.
+Planning memo, December 2026. No native app is built yet. The web prototype now ships a PWA
+shell (manifest, icons and a local shell service worker); the read API, accounts and native
+wrappers are still ahead. This is the sequence that gets to the App Store and Google Play
+without doubling the team, and the preparation the web product should do now so the app is
+not a rewrite.
 
 ## The decision
 
@@ -26,7 +28,15 @@ Sources: [React Native: getting started](https://reactnative.dev/docs/environmen
 [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/),
 [Google Play spam policy](https://support.google.com/googleplay/android-developer/answer/9899034).
 
-## What to prepare now, in the web product
+## What is already in the web product
+
+- `manifest.webmanifest` and `icons/` make the site installable from Chrome, Edge and
+  Safari's Add to Home Screen. `pwa.js` registers `sw.js` after load.
+- `sw.js` caches only the local shell (`index.html`, `events.html`, CSS, JS and icons).
+  Leaflet, map tiles and anything under `/api/` or `/data/` stay network-only, so a stale
+  map or a stale shop list is never served. Bump `CACHE` in `sw.js` when a shell file changes.
+- This is a testing shell, not the final app: the listings are still fictional prototype
+  data. It proves installability and the offline fallback before the read API exists.
 
 These decisions are cheap now and expensive later.
 

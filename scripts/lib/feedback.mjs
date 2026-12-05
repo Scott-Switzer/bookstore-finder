@@ -431,7 +431,8 @@ function isoDate(value) {
 
 /**
  * Normalise a CSV row, Reddit post or export record into the shared shape:
- * `{ id, source, text, rating, date, url, author }`.
+ * `{ id, source, text, rating, date, url }`. Author names are deliberately
+ * dropped: they are personal data and the permalink is enough for a check.
  */
 export function normalizeFeedbackRecord(raw, { source = "import" } = {}) {
   if (!raw || typeof raw !== "object") return null;
@@ -458,7 +459,6 @@ export function normalizeFeedbackRecord(raw, { source = "import" } = {}) {
     rating: rating !== null && rating >= 1 && rating <= 5 ? rating : null,
     date: isoDate(raw.date ?? raw.created_at ?? raw.created_utc ?? raw.timestamp),
     url: raw.url || raw.link || permalink || null,
-    author: raw.author || null,
   };
 }
 
@@ -545,8 +545,8 @@ export function summarizeFeedback(items) {
       negative: entry.rows.filter((row) => row.sentiment.label === "negative").length,
       requests: entry.requests,
       examples: {
-        negative: pickExamples(entry.rows.filter((row) => row.sentiment.label !== "positive"), "negative"),
-        positive: pickExamples(entry.rows.filter((row) => row.sentiment.label !== "negative"), "positive", 1),
+        negative: pickExamples(entry.rows.filter((row) => row.sentiment.label === "negative"), "negative"),
+        positive: pickExamples(entry.rows.filter((row) => row.sentiment.label === "positive"), "positive", 1),
       },
     }))
     .sort((a, b) => b.count - a.count || a.averageScore - b.averageScore);
@@ -664,7 +664,6 @@ export function redditListingToFeedback(json, { subreddit, query = null } = {}) 
         subreddit: data.subreddit || subreddit,
         permalink: data.permalink,
         created_utc: data.created_utc,
-        author: data.author,
         url: data.url?.startsWith("https://www.reddit.com") ? data.url : null,
       },
       { source: `reddit:r/${subreddit}` },

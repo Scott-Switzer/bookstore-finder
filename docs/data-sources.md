@@ -58,7 +58,7 @@ Outputs: `data/coverage-gaps-report.md`, `data/coverage-gaps.csv`,
 | **The StoryGraph** | Reader shelves, reviews | No public API; "An API" has been a long-term roadmap item since 2021; terms prohibit commercial ingestion | Link-out and CSV only |
 | **Fable** | Reader shelves, clubs | No public API; terms prohibit systematic retrieval and commercial use | Link-out only |
 | **Hardcover** | Reading status, progress, lists, catalog | Public GraphQL API (beta) with personal tokens and OAuth; read/write library scopes | **Best sync partner.** Build after the web MVP |
-| **Open Library** | Book metadata, ISBNs, covers, public reading logs | CC0 metadata; 1 request/sec default, 3/sec with a User-Agent; no documented third-party shelf-write flow | Use for metadata and import |
+| **Open Library** | Book metadata, ISBNs, covers, public reading logs | CC0 metadata; 1 request/sec default, 3/sec with a User-Agent and contact email; no documented third-party shelf-write flow | Use for metadata and import |
 | **Google Books** | Book metadata, previews, shelves | API key; OAuth for private shelves; branding rules | Optional metadata source |
 | **BookWyrm** | Federated reading logs | ActivityPub/RSS, no central API; instance-specific rules | Later, if federated readers ask |
 | **Google Maps / Yelp** | Places, reviews, hours | Terms prohibit exporting place data | **Do not scrape.** |
@@ -162,7 +162,8 @@ Before writing a new collector, answer these in the source's row in this documen
    reviews, descriptions and photos carry copyright and database rights.
 4. **Can the source be attributed and removed?** If not, do not publish it.
 5. **Does it need authentication or bypassing a limit?** Then it is not a source.
-6. **Does it contain personal data?** Do not collect reviewer names, emails or profiles.
+6. **Does it contain personal data?** Do not collect reviewer names, emails or profiles. The
+   Reddit collector deliberately drops author fields.
 7. **What is the refresh cadence?** Weekly for OSM, monthly/quarterly for Overture,
    monthly for enrichment, and only on permission for member lists.
 8. **Who reviews the licence?** A human, before the first production publish.
@@ -174,8 +175,10 @@ In priority order:
 0. **Start with `data/coverage-workqueue.csv`.** It lists 500 independent shops without a
    site-found email, balanced by action: crawlable websites first, then dataset addresses
    to verify, then social/phone only, then no channel at all. The full counts are in
-   `data/coverage-gaps-report.md` (3,770 crawlable, 8,705 to verify, 2,296 with no channel).
-1. **Verify the 9,820 Overture emails.** MX check first, then a site check. Record
+   `data/coverage-gaps-report.md` (3,770 crawlable, 8,705 to verify, 141 social/phone only,
+   2,296 with no channel). Rows carry review flags for comics, campus stores,
+   Friends-of-the-Library and missing city; a flag is a hint, not a verdict.
+1. **Verify the 9,820 Overture and 476 OSM emails.** MX check first, then a site check. Record
    `emailSource` when confirmed. Do not email the raw dataset.
 2. **Work the 2,770 unreachable rows.** No website, phone, email or social usually means
    closed, misclassified, or a real gap worth a phone call.

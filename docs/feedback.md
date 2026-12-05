@@ -11,7 +11,7 @@ allowed to read, and it keeps the original quote so a person can check it.
 | Support email | Export the inbox to CSV | Bugs, corrections, shop claims | The sender wrote to you |
 | In-app survey | One question after a useful action | Feature requests, satisfaction | Consent at submission |
 | App Store / Play reviews | Store console export | Sentiment, crashes, missing features | Public reviews; follow store terms |
-| Reddit | Official API with your own OAuth app | Unprompted language, unmet needs | Public posts; read the subreddit rules |
+| Reddit | Official API with an approved app | Unprompted language, unmet needs | Approved Data API app; commercial use needs a separate agreement; read the subreddit rules |
 | Shop conversations | Notes or a form | What booksellers need, what data is wrong | The shop's permission |
 | City-guide readers | Reply-to on the newsletter | Local gaps | Opt-in list only |
 
@@ -64,9 +64,15 @@ node scripts/feedback-reddit.mjs \
 node scripts/feedback-reddit.mjs --dry-run
 ```
 
-The Reddit collector uses a registered script app and the client-credentials flow. It
-stores the post title, body, permalink and public metadata, one request at a time. It does
-not post, vote, message or read private data.
+The Reddit collector uses a registered script app and the client-credentials flow. It stores
+the post title, body, permalink and engagement counts, one request at a time. It deliberately
+drops author names: the permalink is enough to check a quote. It does not post, vote, message
+or read private data.
+
+Treat the raw export as transient. Keep it only as long as the analysis needs, store it under
+`data/feedback/` (gitignored), and delete it after the report. If a post is removed, remove the
+stored text too; do not republish post bodies. Reddit's Data API terms require an approved app
+and a separate agreement for commercial use.
 
 ## What the report contains
 
@@ -131,7 +137,8 @@ Suggested first bets from the current product data (not from fabricated feedback
 ## Privacy and publication
 
 - Keep exports in `data/feedback/`, which is gitignored. Do not commit raw customer text.
-- Do not put email addresses, names or user ids in the report.
+- Delete raw exports after the analysis; keep the aggregate report, not the corpus.
+- Do not put email addresses, names, author handles or user ids in the report.
 - If you publish a quote, ask the author or use an anonymous paraphrase; link to the
   public post when one exists.
 - The report itself is internal. A public "what we heard" post is a separate editorial

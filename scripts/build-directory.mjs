@@ -27,7 +27,7 @@ import {
   toCsv,
   writeFileAtomic,
 } from "./lib/directory.mjs";
-import { validateImportedRecord } from "./lib/sources.mjs";
+import { loadImportedSources } from "./lib/sources.mjs";
 
 const IN_DIR = "data/osm-us";
 const OVERTURE_DIR = "data/overture-us";
@@ -170,7 +170,7 @@ function loadRecords() {
   if (!byId.size) {
     throw new Error(`The harvest in ${IN_DIR} contained no usable shop=books records.`);
   }
-  return { records: [...byId.values()], files, osmTimestamps };
+  return { records: [...byId.values()], files, osmTimestamps, shapes };
 }
 
 function loadOvertureRecords() {
@@ -202,69 +202,6 @@ function loadOvertureRecords() {
     throw new Error(`No usable records in ${OVERTURE_DIR}; re-run the Overture harvest.`);
   }
   return { records, files, releases: [...releases].sort() };
-}
-
-// Permitted member lists, partner exports and shop submissions. Each file
-// records its own licence. The build refuses a file without one: importing a
-// list we cannot attribute is how a directory becomes unusable.
-function loadExtraSources() {
-  if (!existsSync(EXTRA_DIR)) return { records: [], sources: [], skipped: 0 };
-  const files = readdirSync(EXTRA_DIR)
-    .filter((file) => file.endsWith(".json") && !file.endsWith("-review.json"))
-    .sort();
-  const records = [];
-  const sources = [];
-  let skipped = 0;
-  for (const file of files) {
-    let payload;
-    try {
-      payload = JSON.parse(readFileSync(`${EXTRA_DIR}/${file}`, "utf8"));
-    } catch (error) {
-      throw new Error(`Could not read ${EXTRA_DIR}/${file}: ${error.message}`);
-    }
-    const source = String(payload?.source || "").trim();
-    if (!source) throw new Error(`${EXTRA_DIR}/${file} has no source slug.`);
-    // A `+` separates sources after a merge, so a slug may not contain one.
-    if (!/^[a-z0-9][a-z0-9-]{1,47}$/.test(source)) {
-      throw new Error(
-        `${EXTRA_DIR}/${file} has an invalid source slug (${source}); use lowercase letters, digits and dashes.`,
-      );
-    }
-    if (!Array.isArray(payload?.records)) {
-      throw new Error(`${EXTRA_DIR}/${file} has no records array.`);
-    }
-    if (!payload.license) {
-      throw new Error(
-        `${EXTRA_DIR}/${file} has no licence or permission note. ` +
-          "Re-import it with scripts/import-source.mjs --license=..., or remove the file.",
-      );
-    }
-    let accepted = 0;
-    for (const record of payload.records) {
-      const reason = validateImportedRecord(record, { source });
-      if (reason) {
-        skipped += 1;
-        continue;
-      }
-      records.push({
-        ...record,
-        source,
-        sourceUrl: record.sourceUrl || payload.sourceUrl || null,
-        emailSource: record.email ? record.emailSource || `source:${source}` : null,
-      });
-      accepted += 1;
-    }
-    if (!accepted) throw new Error(`${EXTRA_DIR}/${file} has no valid records.`);
-    sources.push({
-      source,
-      label: payload.label || source,
-      license: String(payload.license),
-      sourceUrl: payload.sourceUrl || null,
-      checkedAt: payload.checkedAt || null,
-      records: accepted,
-    });
-  }
-  return { records, sources, skipped };
 }
 
 function summarize(records) {
@@ -541,7 +478,11 @@ const CSV_COLUMNS = EXPORTED_FIELDS.map(({ key, column }) => ({ key, label: colu
 function main() {
   const osm = loadRecords();
   const overture = loadOvertureRecords();
-  const extra = loadExtraSources();
+  const extra = loadImportedSources(EXTRA_DIR, {
+    // Imported rows may have coordinates but no state; infer it from the same
+    // simplified boundaries used for OSM, or the row would land in the ?? bucket.
+    resolveState: (lat, lon) => stateForPoint(lat, lon, osm.shapes),
+  });
   const deduped = mergeDuplicates([...osm.records, ...overture.records, ...extra.records]);
   const enrichment = loadEnrichment();
   let mergedEnrichment = 0;
