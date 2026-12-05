@@ -193,12 +193,38 @@ export function isUsCoordinates(lat, lon) {
 export function normalizeSocial(value, host) {
   const text = clean(value, 200);
   if (!text) return null;
+  const expected = String(host || "")
+    .replace(/^www\./i, "")
+    .toLowerCase();
+  if (!expected) return null;
   const url = normalizeUrl(text);
-  if (url) return url.replace(/[?#].*$/, "");
+  if (url) {
+    let hostname;
+    try {
+      hostname = new URL(url).hostname;
+    } catch {
+      return null;
+    }
+    const actual = hostname.replace(/^www\./i, "").toLowerCase();
+    // A profile URL must belong to the platform, not just be any http(s) URL.
+    if (actual !== expected && !actual.endsWith(`.${expected}`)) return null;
+    const pathname = new URL(url).pathname.toLowerCase();
+    // Share dialogs, login pages, posts, stories and videos are not profiles.
+    const blocked =
+      /^\/(?:sharer|share|dialog|login)(?:[./]|$)/.test(pathname) ||
+      (expected === "instagram.com" &&
+        /^\/(?:accounts|p|reels?|stories|tv|explore)(?:[./]|$)/.test(pathname)) ||
+      (expected === "facebook.com" &&
+        /^\/(?:photo|watch|permalink\.php|story\.php|reel|video\.php|groups|events)(?:[./]|$)/.test(
+          pathname,
+        ));
+    if (blocked) return null;
+    return url.replace(/[?#].*$/, "");
+  }
   if (/\s/.test(text) || text.includes(".")) return null;
   const handle = text.replace(/^@+/, "").replace(/[^A-Za-z0-9_.]/g, "");
   if (handle.length < 2) return null;
-  return `https://www.${host}/${handle}`;
+  return `https://www.${expected}/${handle}`;
 }
 
 function truthyIndie(value) {

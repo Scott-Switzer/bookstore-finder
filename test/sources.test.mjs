@@ -201,6 +201,26 @@ test("accepts a bare social handle and rejects a non-profile value", () => {
     normalizeSocial("https://facebook.com/strandbookstore?ref=page", "facebook.com"),
     "https://facebook.com/strandbookstore",
   );
+  assert.equal(
+    normalizeSocial("https://www.instagram.com/strand?igsh=abc", "instagram.com"),
+    "https://www.instagram.com/strand",
+  );
+  assert.equal(normalizeSocial("https://example.com/strand", "instagram.com"), null);
+  assert.equal(normalizeSocial("https://instagram.com.evil.test/strand", "instagram.com"), null);
+  assert.equal(
+    normalizeSocial("https://www.facebook.com/sharer/sharer.php?u=abc", "facebook.com"),
+    null,
+  );
+  assert.equal(normalizeSocial("https://www.facebook.com/dialog/share?app_id=1", "facebook.com"), null);
+  assert.equal(normalizeSocial("https://www.instagram.com/accounts/login/", "instagram.com"), null);
+  assert.equal(normalizeSocial("https://www.instagram.com/p/ABC123/", "instagram.com"), null);
+  assert.equal(normalizeSocial("https://www.instagram.com/reels/ABC/", "instagram.com"), null);
+  assert.equal(normalizeSocial("https://www.instagram.com/stories/shop/1/", "instagram.com"), null);
+  assert.equal(normalizeSocial("https://www.instagram.com/tv/ABC/", "instagram.com"), null);
+  assert.equal(normalizeSocial("https://www.facebook.com/photo?fbid=1", "facebook.com"), null);
+  assert.equal(normalizeSocial("https://www.facebook.com/watch/?v=1", "facebook.com"), null);
+  assert.equal(normalizeSocial("https://www.facebook.com/permalink.php?story_fbid=1", "facebook.com"), null);
+  assert.equal(normalizeSocial("https://www.facebook.com/story.php?story_fbid=1", "facebook.com"), null);
   assert.equal(normalizeSocial("two words", "instagram.com"), null);
   assert.equal(normalizeSocial("", "instagram.com"), null);
 });
