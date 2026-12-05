@@ -187,7 +187,8 @@ In priority order:
 4. **Ship one city guide (Seattle).** It has 119 listings, 28 site-found emails and only
    5 indie shops without a contact channel — the best ratio in the launch set.
 5. **Then ask associations.** The data gives the ask credibility: "we already list 560
-   Washington shops; we are missing 62 with no contact channel."
+   Washington shops; we are missing 62 with no contact channel." Use the short association
+   and partner-shop notes in `docs/permission-request.md`.
 6. **Re-run the benchmark quarterly.** It is one command and it keeps the team honest.
 
 ## Maintenance

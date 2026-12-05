@@ -13,7 +13,8 @@ Each `<source>.json` file is written by `scripts/import-source.mjs` and contains
   `emailSource: "source:<slug>"` when the list supplied an email.
 
 The build refuses a file without a licence note. That is intentional: an unattributable
-row is worse than a missing row.
+row is worse than a missing row. Use the association and partner-shop notes in
+`docs/permission-request.md` to ask for a list; do not send a mass request.
 
 ```bash
 node scripts/import-source.mjs \
