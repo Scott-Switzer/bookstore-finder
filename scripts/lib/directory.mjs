@@ -197,7 +197,7 @@ export function normalizeOvertureRecord(raw, fallbackState = null, release = nul
   const rawState = String(raw.state || raw.region || fallbackState || "").replace(/^US-/i, "");
   const state = normalizeState(rawState) || normalizeState(fallbackState) || null;
   const brand = raw.brand ? String(raw.brand).trim() : null;
-  const chain = isChain({ brand }, name);
+  const chain = isChain({ brand }, name, website);
 
   return {
     id: `overture-${raw.id}`,
@@ -271,7 +271,7 @@ export const CHAINS = [
   "college store",
   "university bookstore",
   "university store",
-  "friends of the library bookstore",
+  "friends of the library",
   "goodwill",
   "salvation army",
   "thriftbooks",
@@ -309,9 +309,29 @@ export const CHAINS = [
   "new england comics",
 ];
 
-/** Chains carry brand tags; a known name in the shop or brand is the fallback. */
-export function isChain(tags = {}, name = "") {
+// Domains that are chains even when the name does not carry the brand.
+const CHAIN_DOMAINS = [
+  "bkstr.com",
+  "bncollege.com",
+  "follett.com",
+  "barnesandnoble.com",
+  "booksamillion.com",
+  "neebo.com",
+];
+
+function chainHost(website) {
+  try {
+    return new URL(String(website)).hostname.replace(/^www\./i, "").toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+/** Chains carry brand tags, a known chain domain or a known name. */
+export function isChain(tags = {}, name = "", website = null) {
   if (tags.brand || tags["brand:wikidata"]) return true;
+  const host = chainHost(website);
+  if (CHAIN_DOMAINS.some((domain) => host === domain || host.endsWith(`.${domain}`))) return true;
   const haystack = `${name} ${tags.brand || ""}`.toLowerCase();
   return CHAINS.some((chain) => haystack.includes(chain));
 }
@@ -383,11 +403,13 @@ function mergeRecords(cluster) {
   if (sources.length) merged.source = sources.join("+");
   const osm = cluster.find((record) => record.source === "osm" && record.sourceUrl);
   if (osm) merged.sourceUrl = osm.sourceUrl;
-  // A brand copied from the secondary source can change the chain answer. Only
-  // reclassify when that happened; a brand:wikidata-only chain is not stored as
-  // a brand string and must keep its original classification.
-  if (merged.brand && merged.brand !== primary.brand) {
-    merged.isIndie = isChain({ brand: merged.brand }, merged.name) ? 0 : 1;
+  // A website or brand copied from a secondary source can change the chain
+  // answer. Reclassify on the merged record, not just on a brand change;
+  // otherwise a chain domain from the losing record stays "independent".
+  if (isChain({ brand: merged.brand }, merged.name, merged.website)) {
+    merged.isIndie = 0;
+  } else if (merged.brand && merged.brand !== primary.brand) {
+    merged.isIndie = 1;
   }
   return merged;
 }

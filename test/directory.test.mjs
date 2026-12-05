@@ -74,7 +74,9 @@ test("flags chains by brand tag or known name", () => {
   assert.equal(isChain({}, "Calendar Club"), true);
   assert.equal(isChain({ brand: "Books Inc. in Alameda" }, "Books Inc."), true);
   assert.equal(isChain({ "brand:wikidata": "Q123" }, "Corner Books"), true);
-  assert.equal(isChain({}, "Brookline Booksmith"), false);
+  assert.equal(isChain({}, "Pioneer Bookstore", "https://www.bkstr.com/x"), true);
+  assert.equal(isChain({}, "Friends of the Library Used Books"), true);
+  assert.equal(isChain({}, "Brookline Booksmith", "https://brooklinebooksmith.com"), false);
 });
 
 test("normalises names for duplicate grouping", () => {
@@ -113,6 +115,36 @@ test("merges same-name listings only when they are close together", () => {
   assert.equal(merged.lat, 45.52);
   assert.deepEqual(merged.mergedIds, ["osm-way-2"]);
   assert.ok(records.some((record) => record.id === "osm-node-3" && !record.mergedCount));
+});
+
+test("reclassifies a merged shop when the surviving record has a chain website", () => {
+  const base = {
+    city: "Portland",
+    state: "OR",
+    street: null,
+    unit: null,
+    postcode: null,
+    phone: null,
+    email: null,
+    instagram: null,
+    facebook: null,
+    openingHours: null,
+    website: null,
+    checkedAt: null,
+    isIndie: 1,
+  };
+  const independent = { ...base, id: "osm-node-1", name: "Pioneer Bookstore", lat: 45.52, lon: -122.68 };
+  const campus = {
+    ...base,
+    id: "osm-way-2",
+    name: "Pioneer Bookstore",
+    lat: 45.5204,
+    lon: -122.68,
+    website: "https://www.bkstr.com/pioneer",
+  };
+  const { records } = mergeDuplicates([independent, campus], { meters: 150 });
+  assert.equal(records.length, 1);
+  assert.equal(records[0].isIndie, 0);
 });
 
 test("extracts business emails and discards asset and placeholder addresses", () => {

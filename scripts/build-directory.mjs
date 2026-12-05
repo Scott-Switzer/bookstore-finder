@@ -51,7 +51,7 @@ function normalizeElement(element, stateCode) {
 
   const address = parseAddress(tags);
   const website = normalizeUrl(tags.website || tags["contact:website"]);
-  const chain = isChain(tags, name);
+  const chain = isChain(tags, name, website);
   const email = isUsableEmail(tags.email || tags["contact:email"])
     ? String(tags.email || tags["contact:email"]).trim().toLowerCase()
     : null;

@@ -19,7 +19,9 @@ outreach-log.csv
 feedback/
 feedback-report.md
 feedback-themes.csv
-# A permitted source's review CSV can contain the raw input; the source JSON is the input.
+# A permitted source's JSON and review CSV can contain partner emails and raw input.
+# Keep them local unless the licence explicitly allows redistribution.
+extra-sources/*.json
 extra-sources/*-review.csv
 # Keep the small reports and the durable suppression log reviewable in the PR.
 !us-bookstores-report.md

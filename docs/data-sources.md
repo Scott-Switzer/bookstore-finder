@@ -175,8 +175,8 @@ In priority order:
 0. **Start with `data/coverage-workqueue.csv`.** It lists 500 independent shops without a
    site-found email, balanced by action: crawlable websites first, then dataset addresses
    to verify, then social/phone only, then no channel at all. The full counts are in
-   `data/coverage-gaps-report.md` (3,770 crawlable, 8,705 to verify, 141 social/phone only,
-   2,296 with no channel). Rows carry review flags for comics, campus stores,
+   `data/coverage-gaps-report.md` (3,572 crawlable, 8,564 to verify, 140 social/phone only,
+   2,289 with no channel). Rows carry review flags for comics, campus stores,
    Friends-of-the-Library and missing city; a flag is a hint, not a verdict.
 1. **Verify the 9,820 Overture and 476 OSM emails.** MX check first, then a site check. Record
    `emailSource` when confirmed. Do not email the raw dataset.

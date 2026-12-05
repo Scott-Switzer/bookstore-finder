@@ -235,7 +235,7 @@ export function normalizeSourceRecord(raw, meta = {}) {
   const sourceUrl = candidateUrl || meta.sourceUrl || null;
   const brand = clean(pick(raw, "brand"), 120);
   const explicitIndie = truthyIndie(pick(raw, "isIndie"));
-  const chain = isChain(brand ? { brand } : {}, name);
+  const chain = isChain(brand ? { brand } : {}, name, website);
 
   const sourceRecordId = clean(pick(raw, "sourceId"), 80);
   const recordSlug = sourceRecordId
@@ -363,13 +363,50 @@ export function prepareImportedSource(payload, { file = "source", resolveState =
       skipped += 1;
       continue;
     }
+    const recordLabel = record.id || "unknown";
+    const fail = (message) => {
+      throw new Error(`${file}: record ${recordLabel} ${message}`);
+    };
+    const website = record.website ? normalizeUrl(record.website) : null;
+    if (record.website && !website) fail("has an invalid website URL.");
+    const rawEmail =
+      record.email === null || record.email === undefined ? "" : String(record.email).trim();
+    let email = null;
+    if (rawEmail) {
+      if (typeof record.email !== "string" || !isUsableEmail(rawEmail)) {
+        fail("has an invalid email address.");
+      }
+      email = rawEmail.toLowerCase();
+    }
+    const state = record.state ? normalizeState(record.state) : null;
+    if (record.state && !state) fail(`has an unknown state (${record.state}).`);
+    const isIndie = record.isIndie === true ? 1 : record.isIndie === false ? 0 : record.isIndie;
+    if (isIndie !== 0 && isIndie !== 1) fail("must set isIndie to 0 or 1.");
+    const rawSourceUrl = record.sourceUrl || payload.sourceUrl || null;
+    const sourceUrl = rawSourceUrl ? normalizeUrl(rawSourceUrl) : null;
+    if (rawSourceUrl && !sourceUrl) fail("has an invalid source URL.");
+    const social = (value, host, field) => {
+      if (!value) return null;
+      if (/[:/]/.test(String(value)) && !normalizeUrl(value)) {
+        fail(`has an invalid ${field} URL.`);
+      }
+      const normalized = normalizeSocial(value, host);
+      if (!normalized) fail(`has an invalid ${field} profile.`);
+      return normalized;
+    };
     const prepared = {
       ...record,
+      website,
+      email,
+      state,
+      isIndie,
+      sourceUrl,
+      instagram: social(record.instagram, "instagram.com", "Instagram"),
+      facebook: social(record.facebook, "facebook.com", "Facebook"),
       source,
-      sourceUrl: record.sourceUrl || payload.sourceUrl || null,
       // Never trust an imported emailSource: every imported address is a
       // supplemental address until a human verifies it against the shop.
-      emailSource: record.email ? `source:${source}` : null,
+      emailSource: email ? `source:${source}` : null,
     };
     if (
       !prepared.state &&
@@ -609,9 +646,10 @@ export function contactability(record) {
   const hasWebsite = Boolean(record.website);
   const hasPhone = Boolean(record.phone);
   const hasSocial = Boolean(record.instagram || record.facebook);
-  const siteFoundEmail = isSiteFoundEmail(record);
-  const datasetEmail = isDatasetEmail(record);
-  const osmEmail = record.emailSource === "osm";
+  // A source label without an address is not an email; gate every flag on it.
+  const siteFoundEmail = hasEmail && isSiteFoundEmail(record);
+  const datasetEmail = hasEmail && isDatasetEmail(record);
+  const osmEmail = hasEmail && record.emailSource === "osm";
   // An address with no source is still unverified; do not call it site-found.
   const unknownEmail = hasEmail && !siteFoundEmail && !datasetEmail && !osmEmail;
   return {

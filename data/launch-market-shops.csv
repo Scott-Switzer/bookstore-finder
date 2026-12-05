@@ -47,14 +47,14 @@ Chicago,Chicago Comics,Chicago,IL,https://chicagocomics.com,info@chicagocomics.c
 Chicago,Christian Science Reading Room,Chicago,IL,,,,,,,0,osm,https://www.openstreetmap.org/node/9994013094
 Chicago,Christian Science Reading Room,Chicago,IL,,,,,,,0,osm,https://www.openstreetmap.org/way/210321820
 Chicago,City Lit Books,Chicago,IL,https://citylitbooks.com,,,+17732352523,,,1,osm+overture,https://www.openstreetmap.org/node/13612691201
-Chicago,Columbia Bookstore,Chicago,IL,http://www.columbia.bkstr.com,columbia@bkstr.com,overture,,,,1,overture,https://explore.overturemaps.org/
+Chicago,Columbia Bookstore,Chicago,IL,http://www.columbia.bkstr.com,columbia@bkstr.com,overture,,,,0,overture,https://explore.overturemaps.org/
 Chicago,"Curbside Books, Records, and Wine",Chicago,IL,http://www.curbsidebooksrecords.com,info@curbsidesplendor.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Chicago,D and Z House of Books,Chicago,IL,http://www.domksiazki.com,info@domksiazki.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Da Book Joint,Chicago,IL,http://www.dabookjoint.com,orders@dabookjoint.com,contact-page,,https://www.instagram.com/wix,https://www.facebook.com/wix,1,osm+overture,https://www.openstreetmap.org/node/14185572895
 Chicago,Da Book Joint,Chicago,IL,http://www.dabookjoint.com,,,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Dark Tower Comics,Chicago,IL,http://darktowercomics.com,darktowercomics@comcast.net,overture,,,,0,overture,https://explore.overturemaps.org/
 Chicago,Dark Tower Comics - Logan Square,Chicago,IL,https://open.spotify.com/playlist/4EBR61LwAMmSbrm4EKf3Ur?si=5LDNz-y7RJagy9BWkM1IYw,nerds@darktowercomics.com,overture,,,,0,overture,https://explore.overturemaps.org/
-Chicago,DePaul Lincoln Park Bookstore,Chicago,IL,http://depaul-lincolnpark.bncollege.com,,,,,,1,overture,https://explore.overturemaps.org/
+Chicago,DePaul Lincoln Park Bookstore,Chicago,IL,http://depaul-lincolnpark.bncollege.com,,,,,,0,overture,https://explore.overturemaps.org/
 Chicago,DePaul University Bookstore,Chicago,IL,,,,,,,0,osm,https://www.openstreetmap.org/node/287160477
 Chicago,DePaul University Bookstore,Chicago,IL,http://depaul-loop.bncollege.com,,,,,,0,overture,https://explore.overturemaps.org/
 Chicago,Elite Sports Cards and Comics,Chicago,IL,http://www.elitesportscards.net,elitesports92974@gmail.com,overture,,,,1,overture,https://explore.overturemaps.org/
@@ -79,8 +79,8 @@ Chicago,Heirloom Books,Chicago,IL,http://heirloomchicago.com,heirloom.books.chic
 Chicago,Howling Pages,Chicago,IL,http://www.howlingpages.com,,,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Hudson Booksellers,Chicago,IL,http://hudsonbooksellers.com,,,,,,0,overture,https://explore.overturemaps.org/
 Chicago,Humboldt's Used Books,Chicago,IL,http://humboldtsusedbooks.com,humboldtsusedbooks@gmail.com,overture,,,,1,overture,https://explore.overturemaps.org/
-Chicago,IIT Downtown Center for Law & Business Bookstore,Chicago,IL,http://dtc.bncollege.com,sm087@bncollege.com,overture,,,,1,overture,https://explore.overturemaps.org/
-Chicago,Illinois Institute of Technology Official Bookstore,Chicago,IL,http://iit.bncollege.com,sm296@bncollege.com,overture,,,,1,overture,https://explore.overturemaps.org/
+Chicago,IIT Downtown Center for Law & Business Bookstore,Chicago,IL,http://dtc.bncollege.com,sm087@bncollege.com,overture,,,,0,overture,https://explore.overturemaps.org/
+Chicago,Illinois Institute of Technology Official Bookstore,Chicago,IL,http://iit.bncollege.com,sm296@bncollege.com,overture,,,,0,overture,https://explore.overturemaps.org/
 Chicago,Inga,Chicago,IL,http://i-n-g-a.com,info@i-n-g-a.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Ink By Hudson,Chicago,IL,http://midwaypartnership.com,,,,,,1,osm+overture,https://www.openstreetmap.org/node/11388462985
 Chicago,Ink By Hudson,Chicago,IL,https://midwaypartnership.com,,,,,,1,overture,https://explore.overturemaps.org/
@@ -99,7 +99,7 @@ Chicago,Libreria Nazareth,Chicago,IL,http://www.librerianazarethchicago.com,,,,,
 Chicago,Lilliput Books,Chicago,IL,http://www.lilliputbookstore.com,yasmeen@lilliputbookstore.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Los Amigos Books,Chicago,IL,https://linktr.ee/losamigosbooks,lr.losamigosbooks@gmail.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Loyola Campus Bookstore,Chicago,IL,https://www.bkstr.com/loyolachicagostore/home,,,,,,0,osm,https://www.openstreetmap.org/node/14259321759
-Chicago,Loyola University Chicago Bookstore,Chicago,IL,https://www.bkstr.com/loyolachicagostore/home,,,,,,1,overture,https://explore.overturemaps.org/
+Chicago,Loyola University Chicago Bookstore,Chicago,IL,https://www.bkstr.com/loyolachicagostore/home,,,,,,0,overture,https://explore.overturemaps.org/
 Chicago,Madison Street Books,Chicago,IL,https://linktr.ee/madstreetbooks,books@madstreetbooks.com,overture,,,,1,osm+overture,https://www.openstreetmap.org/node/7854398336
 Chicago,Margie’s Place Chicago,Chicago,IL,,,,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Market Fresh Books,Chicago,IL,http://www.marketfreshbooks.com,info@marketfreshbooks.com,overture,,,,1,overture,https://explore.overturemaps.org/
@@ -166,21 +166,21 @@ Chicago,The Last Chapter Book Shop,Chicago,IL,,,,,,,1,osm,https://www.openstreet
 Chicago,The Last Chapter Book Shop Chicago,Chicago,IL,https://thelastchapterchicago.com,chicago@thelastchapterbookshop.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Chicago,The Understudy,Chicago,IL,https://theunderstudy.com,hello@theunderstudy.com,contact-page,,https://www.instagram.com/theunderstudychi,https://www.facebook.com/theunderstudychi,1,osm,https://www.openstreetmap.org/node/10757801230
 Chicago,The Understudy Coffee and Books,Chicago,IL,https://linktr.ee/theunderstudychi,hello@theunderstudy.com,overture,,,,1,overture,https://explore.overturemaps.org/
-Chicago,The University of Chicago - Chicago Booth Bookstore,Chicago,IL,http://chicagobooth.bncollege.com,bksuchicagogleacher@bncollege.com,overture,,,,1,overture,https://explore.overturemaps.org/
-Chicago,The University of Chicago Bookstore & Cafe,Chicago,IL,http://uchicago.bncollege.com,jvj@bncollege.com,overture,,,,1,overture,https://explore.overturemaps.org/
+Chicago,The University of Chicago - Chicago Booth Bookstore,Chicago,IL,http://chicagobooth.bncollege.com,bksuchicagogleacher@bncollege.com,overture,,,,0,overture,https://explore.overturemaps.org/
+Chicago,The University of Chicago Bookstore & Cafe,Chicago,IL,http://uchicago.bncollege.com,jvj@bncollege.com,overture,,,,0,overture,https://explore.overturemaps.org/
 Chicago,Third Coast Comics,Chicago,IL,http://www.thirdcoastcomics.com,terry@thirdcoastcomics.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Third World Press Foundation,Chicago,IL,https://thirdworldpressfoundation.org,,,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Three Avenues Bookshop,Chicago,IL,https://threeavenuesbookshop.com,threeavenuesbookshop@gmail.com,homepage,,,https://www.facebook.com/tr,1,osm+overture,https://www.openstreetmap.org/node/13101632038
 Chicago,Time and a half Books,Chicago,IL,http://timeandahalfbooks.com,bookseller@timeandahalfbooks.com,overture,,,,1,overture,https://explore.overturemaps.org/
-Chicago,UIC Bookstore,Chicago,IL,https://uicbook.bkstr.com,2268mgr@follett.com,overture,,,,1,osm+overture,https://www.openstreetmap.org/node/14018241864
+Chicago,UIC Bookstore,Chicago,IL,https://uicbook.bkstr.com,2268mgr@follett.com,overture,,,,0,osm+overture,https://www.openstreetmap.org/node/14018241864
 Chicago,UIC Medical Bookstore,Chicago,IL,http://www.uicmedbooks.com,,,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Unabridged Bookstore,Chicago,IL,https://www.unabridgedbookstore.com,unabridgedbookstore@gmail.com,overture,+1-773-883-9119,,,1,osm+overture,https://www.openstreetmap.org/node/6737957052
 Chicago,Uncharted Books,Chicago,IL,https://www.unchartedbooks.com,contact@unchartedbooks.com,contact-page,+1-773-769-2518,https://www.instagram.com/unchartedbooks,https://www.facebook.com/unchartedbooks,1,osm+overture,https://www.openstreetmap.org/node/6282843043
 Chicago,Uncharted Books,Chicago,IL,https://www.unchartedbooks.com,,,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Undercover Books,Chicago,IL,http://www.ucbookschicago.com,admin@ucbookschicago.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Underground Bookstore,Chicago,IL,http://www.theundergroundbookstore.com,theundergroundbookstore@gmail.com,overture,,,,1,osm+overture,https://www.openstreetmap.org/node/12062109881
-Chicago,Univ Of Chicago Bookstore,Chicago,IL,http://chicagobooth.bncollege.com,,,,,,1,overture,https://explore.overturemaps.org/
-Chicago,University of Chicago Bookstore,Chicago,IL,https://uchicago.bncollege.com,,,,,,1,osm,https://www.openstreetmap.org/node/5243143552
+Chicago,Univ Of Chicago Bookstore,Chicago,IL,http://chicagobooth.bncollege.com,,,,,,0,overture,https://explore.overturemaps.org/
+Chicago,University of Chicago Bookstore,Chicago,IL,https://uchicago.bncollege.com,,,,,,0,osm,https://www.openstreetmap.org/node/5243143552
 Chicago,Volumes Bookcafe,Chicago,IL,http://www.volumesbooks.com/%20%20%20%20%20%20%20https://bookshop.org/shop/volumesbooks,volumesbookcafe@gmail.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Chicago,Women & Children First,Chicago,IL,https://www.womenandchildrenfirst.com,wcfbooks@gmail.com,overture,+1-773-769-9299,,,0,osm+overture,https://www.openstreetmap.org/node/8034608679
 Chicago,World Journal Bookstore,Chicago,IL,http://www.worldjournalbookstore.com,,,,,,1,overture,https://explore.overturemaps.org/
@@ -234,7 +234,7 @@ New York City,Barnes & Noble Booksellers,New York,NY,http://bn.com,,,,,,0,overtu
 New York City,Barnes & Noble Cafe,New York,NY,https://columbia-med.bncollege.com,,,,,,0,overture,https://explore.overturemaps.org/
 New York City,Barnes & Noble College,New York,NY,http://www.barnesandnoble.com,,,,,,0,overture,https://explore.overturemaps.org/
 New York City,Barnes & Noble College,New York,NY,http://www.fashion.bncollege.com,bksfit@bncollege.com,overture,,,,0,overture,https://explore.overturemaps.org/
-New York City,Barnes N Noble 86 and Lexington,New York,NY,https://stores.barnesandnoble.com/store/2278,,,,,,1,overture,https://explore.overturemaps.org/
+New York City,Barnes N Noble 86 and Lexington,New York,NY,https://stores.barnesandnoble.com/store/2278,,,,,,0,overture,https://explore.overturemaps.org/
 New York City,Bauman Rare Books,New York,NY,http://www.baumanrarebooks.com,brb@baumanrarebooks.com,overture,,,,0,overture,https://explore.overturemaps.org/
 New York City,Bell Tower,Brooklyn,NY,http://downtownbrooklyn.com/places/shopping-retail/book-stores/bell-tower-christian-gift-bookstore,,,,,,1,overture,https://explore.overturemaps.org/
 New York City,BEM | books & more,Brooklyn,NY,https://www.bembrooklyn.com,getintouch@bembrooklyn.com,osm,,,,1,osm,https://www.openstreetmap.org/way/1479410066
@@ -301,7 +301,7 @@ New York City,Chartwell Booksellers,New York,NY,http://www.churchillbooks.com,ch
 New York City,Chelsea Associates Inc,New York,NY,,,,,,,1,overture,https://explore.overturemaps.org/
 New York City,Christian Book Store,Brooklyn,NY,,,,,,,1,overture,https://explore.overturemaps.org/
 New York City,Ciencia de la Espiritualidad,New York,NY,http://cienciadelaespiritualidad.com,5magystars@gmail.com,overture,,,,1,overture,https://explore.overturemaps.org/
-New York City,City Tech Bookstore & Cafe,New York,NY,http://www.bkstr.com/newyorkcitystore/home,,,,,,1,overture,https://explore.overturemaps.org/
+New York City,City Tech Bookstore & Cafe,New York,NY,http://www.bkstr.com/newyorkcitystore/home,,,,,,0,overture,https://explore.overturemaps.org/
 New York City,Civil Service Book Shop,New York,NY,http://civilservicebookshop.com,brgnfld@yahoo.com,overture,,,,1,overture,https://explore.overturemaps.org/
 New York City,Codex,New York,NY,http://codexbooks.info,book@codexbooks.info,overture,,,,1,osm+overture,https://www.openstreetmap.org/node/6221830978
 New York City,Collector Cave,New York,NY,http://collectorcave.shop,collectorcave@gmail.com,overture,,,,1,overture,https://explore.overturemaps.org/
@@ -342,7 +342,7 @@ New York City,Fluency & Stuttering Evaluation & Therapy,New York,NY,http://www.t
 New York City,Foggy Notion Books,New York,NY,http://www.foggynotionbooks.com,,,,,,1,overture,https://explore.overturemaps.org/
 New York City,Forbidden Planet,New York,NY,http://www.fpnyc.com,sales@fpnyc.com,overture,,,,1,overture,https://explore.overturemaps.org/
 New York City,Fordham Comics,Bronx,NY,,,,,,,1,overture,https://explore.overturemaps.org/
-New York City,Fordham University - Lincoln Center Bookstore,New York,NY,http://fordham-rosehill.bncollege.com/webapp/wcs/stores/servlet/BNCBHomePage?campusId=26552&storeId=26552&ddkey=http:BNCBMultiCampusPageCmd&catalogId=10001&userId=180436536,,,,,,1,overture,https://explore.overturemaps.org/
+New York City,Fordham University - Lincoln Center Bookstore,New York,NY,http://fordham-rosehill.bncollege.com/webapp/wcs/stores/servlet/BNCBHomePage?campusId=26552&storeId=26552&ddkey=http:BNCBMultiCampusPageCmd&catalogId=10001&userId=180436536,,,,,,0,overture,https://explore.overturemaps.org/
 New York City,Fordham University Lincoln Center Campus Bookstore,New York,NY,https://www.fordham.edu/student-life/bookstore,,,+1-212-636-6080,,,0,osm,https://www.openstreetmap.org/node/8333740822
 New York City,Fountain Bookshop,New York,NY,https://fountainbookshop.com,,,+1-646-438-9218,,,1,osm,https://www.openstreetmap.org/node/13680225891
 New York City,Fred Wilson Chess Books,New York,NY,https://www.fredwilsonchess.com,,,,,,1,overture,https://explore.overturemaps.org/
@@ -413,7 +413,7 @@ New York City,Libreria Catolica Juan Pablo II,Brooklyn,NY,http://www.911restorat
 New York City,Libreria Cristiana Bethel,New York,NY,,pcastellano@hotmail.com,overture,,,,1,overture,https://explore.overturemaps.org/
 New York City,Libreria Jovenes Cristianos,New York,NY,,,,,,,1,overture,https://explore.overturemaps.org/
 New York City,Libreria Poder y Sabiduría,New York,NY,http://www.mipsd.org/shop,info@mipsd.org,overture,,,,1,overture,https://explore.overturemaps.org/
-New York City,LIU Brooklyn Bookstore,New York,NY,http://liunet-brooklyn.bncollege.com,bkln-bookstore@liu.edu,overture,,,,1,overture,https://explore.overturemaps.org/
+New York City,LIU Brooklyn Bookstore,New York,NY,http://liunet-brooklyn.bncollege.com,bkln-bookstore@liu.edu,overture,,,,0,overture,https://explore.overturemaps.org/
 New York City,Liz’s  Book Bar,Brooklyn,NY,https://www.lizsbookbar.com,,,+1-718-210-2222,,,1,osm+overture,https://www.openstreetmap.org/node/12043679262
 New York City,Lofty Pigeon Books,Brooklyn,NY,https://www.loftypigeonbooks.com,info@loftypigeonbooks.com,osm,+1-347-240-3816,,https://www.facebook.com/loftypigeonbooks/,1,osm+overture,https://www.openstreetmap.org/node/2494104093
 New York City,Logos Bookstore,New York,NY,https://logosbookstorenyc.com,info@logosbookstorenyc.com,overture,+1 212-517-9272,https://www.instagram.com/sonia_at_logos,https://www.facebook.com/logosbooksnyc,1,osm+overture,https://www.openstreetmap.org/node/7237868918
@@ -422,7 +422,7 @@ New York City,Love & Legends Books,Brooklyn,NY,https://www.loveandlegendsbooks.c
 New York City,Mac Millan Audio,New York,NY,http://us.macmillan.com/AUDIO,emily.yolleck@macmillan.com.mx,overture,,,,1,overture,https://explore.overturemaps.org/
 New York City,Maktaba Dar-Us-Salam,Brooklyn,NY,https://share.google/QFXID5c55R0s1hpXg,darussalamny@gmail.com,overture,,,,1,overture,https://explore.overturemaps.org/
 New York City,Manhattan Bookstore - Leo Engineering Building,Bronx,NY,http://www.mancol.edu/academics/engineering,,,,,,1,overture,https://explore.overturemaps.org/
-New York City,Manhattan College,New York,NY,https://manhattan.bncollege.com,sm8098@bncollege.com,overture,,,,1,overture,https://explore.overturemaps.org/
+New York City,Manhattan College,New York,NY,https://manhattan.bncollege.com,sm8098@bncollege.com,overture,,,,0,overture,https://explore.overturemaps.org/
 New York City,Manhattan Comics,New York,NY,,,,,,,1,overture,https://explore.overturemaps.org/
 New York City,Markham Novelle Weekend Phone,New York,NY,http://markhamnovell.com,j_markham@markhamnovell.com,overture,,,,1,overture,https://explore.overturemaps.org/
 New York City,Martayan Lan,New York,NY,http://www.martayanlan.com,guests@martayanlan.com,overture,,,,1,overture,https://explore.overturemaps.org/
@@ -461,8 +461,8 @@ New York City,New York University Bookstore,New York,NY,http://www.shopnyu.com,b
 New York City,Newbury Comics,Staten Island,NY,http://newburycomics.com,,,,,,0,overture,https://explore.overturemaps.org/
 New York City,Newsmax,New York,NY,,,,,,,1,overture,https://explore.overturemaps.org/
 New York City,NY Comics,New York,NY,http://nycomics.com,info@nycomics.com,overture,,,,1,overture,https://explore.overturemaps.org/
-New York City,Nyc College Of Tech Bookstore,Brooklyn,NY,http://www.bkstr.com/newyorkcitystore/home,,,,,,1,overture,https://explore.overturemaps.org/
-New York City,NYU Bookstore,New York,NY,https://www.bkstr.com/nyustore/home,nyu@bkstr.com,osm,+1 212-998-4667,,,1,osm,https://www.openstreetmap.org/node/886392347
+New York City,Nyc College Of Tech Bookstore,Brooklyn,NY,http://www.bkstr.com/newyorkcitystore/home,,,,,,0,overture,https://explore.overturemaps.org/
+New York City,NYU Bookstore,New York,NY,https://www.bkstr.com/nyustore/home,nyu@bkstr.com,osm,+1 212-998-4667,,,0,osm,https://www.openstreetmap.org/node/886392347
 New York City,Oak Meadow Bookstore,New York,NY,https://www.oakmeadowbookstore.com,,,,,,1,overture,https://explore.overturemaps.org/
 New York City,Object_ify139,New York,NY,https://objectify139.com,,,,,,1,overture,https://explore.overturemaps.org/
 New York City,Oitzer Judaica,New York,NY,http://kosherimage.com,headoffice@kosherlamp.com,overture,,,,1,overture,https://explore.overturemaps.org/
@@ -654,6 +654,7 @@ Seattle,Golden Age Collectables,Seattle,WA,http://www.goldenagecollectables.com,
 Seattle,Half Price Books,Seattle,WA,http://www.hpb.com/027,027mgr@halfpricebooks.com,overture,,,,0,overture,https://explore.overturemaps.org/
 Seattle,Hex Enduction Records & Books,Seattle,WA,http://www.hexenduction.com,hexenductionrecords@gmail.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Seattle,Horizon Books,Seattle,WA,,,,,,,1,overture,https://explore.overturemaps.org/
+Seattle,John Michael Lang Fine Books,seattle,WA,http://www.jmlbooks.com,jmlbooks@isomedia.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Seattle,John Michael Lang Fine Books,Seattle,WA,http://www.johnmichaellangfinebooks.com,jmlbooks@isomedia.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Seattle,Kadey-Krogen Yachts,Seattle,WA,http://www.kadeykrogen.com,yourcrew@kadeykrogen.com,overture,,,,1,overture,https://explore.overturemaps.org/
 Seattle,Kinokuniya,Seattle,WA,http://www.kinokuniya.com,,,,,https://www.facebook.com/Kinokuniyabangladesh,0,osm,https://www.openstreetmap.org/way/360439958

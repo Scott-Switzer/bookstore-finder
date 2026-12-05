@@ -10,6 +10,7 @@ import {
   buildStateCoverage,
   buildWorkQueue,
   censusAddressCsv,
+  contactability,
   loadImportedSources,
   normalizeSocial,
   normalizeSourceRecord,
@@ -103,6 +104,7 @@ test("prepares an imported source through one trust boundary", () => {
         lon: -122.68,
         email: "hi@cedar.example",
         emailSource: "homepage",
+        isIndie: 1,
       },
     ],
   };
@@ -112,6 +114,38 @@ test("prepares an imported source through one trust boundary", () => {
   assert.equal(prepared.records[0].source, "caliba");
   assert.throws(() => prepareImportedSource({ ...payload, source: "osm" }), /reserved/);
   assert.throws(() => prepareImportedSource({ ...payload, license: "" }), /licence/);
+  assert.throws(
+    () =>
+      prepareImportedSource({
+        ...payload,
+        records: [{ ...payload.records[0], website: "javascript:alert(1)" }],
+      }),
+    /website/,
+  );
+  assert.throws(
+    () =>
+      prepareImportedSource({
+        ...payload,
+        records: [{ ...payload.records[0], email: 42 }],
+      }),
+    /email/,
+  );
+  assert.throws(
+    () =>
+      prepareImportedSource({
+        ...payload,
+        records: [{ ...payload.records[0], state: "ZZ" }],
+      }),
+    /state/,
+  );
+  assert.throws(
+    () =>
+      prepareImportedSource({
+        ...payload,
+        records: [{ ...payload.records[0], isIndie: "yes" }],
+      }),
+    /isIndie/,
+  );
   assert.throws(
     () =>
       prepareImportedSource({
@@ -136,6 +170,7 @@ test("loads source files from disk and rejects a reserved slug", () => {
             name: "Cedar Books",
             lat: 45.52,
             lon: -122.68,
+            isIndie: 1,
           },
         ],
       }),
@@ -445,6 +480,16 @@ test("keeps a city-weighted share of the work queue", () => {
   assert.equal(queue.filter((row) => row.city).length, 3);
   assert.equal(queue.filter((row) => !row.city).length, 1);
   assert.match(queue.find((row) => !row.city).flags, /missing-city/);
+});
+
+test("does not read an email source flag without an email", () => {
+  assert.equal(contactability({ email: null, emailSource: "overture" }).datasetEmail, false);
+  assert.equal(contactability({ email: null, emailSource: "homepage" }).siteFoundEmail, false);
+  assert.equal(contactability({ email: null, emailSource: "overture" }).unverifiedEmail, false);
+  assert.equal(
+    contactability({ email: "hi@shop.example", emailSource: "overture" }).unverifiedEmail,
+    true,
+  );
 });
 
 test("validates an already-normalised supplemental record", () => {

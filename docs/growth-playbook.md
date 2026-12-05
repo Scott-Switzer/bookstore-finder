@@ -19,9 +19,9 @@ The data picks the order, not a hunch:
 
 1. **Seattle** — 119 shops, 101 indie, 28 site-found emails, 5 indie shops with no
    contact channel. Best launch ratio in the country.
-2. **New York City** — 425 shops in the five-borough aggregate, 363 indie, 24 site-found.
-3. **Chicago** — 187 shops, 160 indie, 14 site-found.
-4. **Portland, OR** — 122 shops, 108 indie, 10 site-found. The alternate.
+2. **New York City** — 425 shops in the five-borough aggregate, 356 indie, 24 site-found.
+3. **Chicago** — 187 shops, 150 indie, 14 site-found.
+4. **Portland, OR** — 122 shops, 107 indie, 10 site-found. The alternate.
 
 Run `node scripts/coverage-gaps.mjs` for the current city table before choosing.
 

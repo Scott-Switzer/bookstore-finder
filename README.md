@@ -96,8 +96,9 @@ node scripts/feedback-reddit.mjs --dry-run  # official Reddit API request previe
 
 The directory holds 19,151 listings, which is **2.44× the 7,843 private book-retailer and
 news-dealer establishments** that BLS QCEW counts for 2025 Q2. That is a precision warning,
-not a coverage win: the next data work is verifying the 9,820 dataset emails, contacting the
-2,770 shops with no contact channel, and reviewing duplicates — not another bulk harvest.
+not a coverage win: the next data work is verifying the 10,296 unverified dataset emails
+(9,820 Overture, 476 OSM), contacting the 2,770 shops with no contact channel, and reviewing
+duplicates — not another bulk harvest.
 `data/coverage-gaps-report.md` is the generated work queue, and
 `data/coverage-workqueue.csv` lists the first 500 shops to verify.
 

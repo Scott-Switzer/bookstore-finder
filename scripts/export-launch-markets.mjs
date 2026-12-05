@@ -4,17 +4,19 @@
 // reviewer can inspect without rerunning the Overture harvest.
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { toCsv } from "./lib/directory.mjs";
+import { normalizeName, toCsv } from "./lib/directory.mjs";
 
+// Key on a normalized city so `seattle` and `Seattle` are the same market.
 const CITIES = new Map([
-  ["Seattle, WA", "Seattle"],
-  ["New York, NY", "New York City"],
-  ["Brooklyn, NY", "New York City"],
-  ["Bronx, NY", "New York City"],
-  ["Queens, NY", "New York City"],
-  ["Staten Island, NY", "New York City"],
-  ["Chicago, IL", "Chicago"],
+  ["seattle|WA", "Seattle"],
+  ["new york|NY", "New York City"],
+  ["brooklyn|NY", "New York City"],
+  ["bronx|NY", "New York City"],
+  ["queens|NY", "New York City"],
+  ["staten island|NY", "New York City"],
+  ["chicago|IL", "Chicago"],
 ]);
+const marketFor = (record) => CITIES.get(`${normalizeName(record.city)}|${record.state}`) || null;
 
 const columns = [
   { key: "market", label: "market" },
@@ -34,10 +36,10 @@ const columns = [
 
 const directory = JSON.parse(readFileSync("data/us-bookstores.json", "utf8"));
 const rows = directory
-  .filter((record) => CITIES.has(`${record.city}, ${record.state}`))
+  .filter((record) => marketFor(record))
   .map((record) => ({
     ...record,
-    market: CITIES.get(`${record.city}, ${record.state}`),
+    market: marketFor(record),
     email_source: record.emailSource,
     is_indie: record.isIndie,
     source_url: record.sourceUrl,

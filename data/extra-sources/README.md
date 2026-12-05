@@ -29,7 +29,10 @@ node scripts/coverage-gaps.mjs
 ```
 
 `<source>-review.csv` is a per-row audit trail (imported, skipped, rejected, geocoded). It
-is gitignored because it can contain raw input; the `<source>.json` is the reviewed input.
+is gitignored because it can contain raw input. The `<source>.json` is the reviewed input,
+but it is also gitignored by default because it can contain partner emails. Before force-adding
+one, confirm that the licence permits redistribution and that every contact is meant to be
+public; otherwise keep it local and let the build read it from disk.
 
 Before publishing, confirm that the source's terms allow combining its rows with
 OpenStreetMap data. A combined published database may need to be ODbL; the source's own

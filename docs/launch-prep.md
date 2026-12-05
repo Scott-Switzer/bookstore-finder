@@ -9,8 +9,8 @@ state, not a send history.
 | Measure | Count |
 | --- | ---: |
 | Bookshops | 19,151 |
-| Independent | 15,385 |
-| Chain | 3,766 |
+| Independent | 15,035 |
+| Chain | 4,116 |
 | Sourced from OpenStreetMap | 5,384 |
 | Sourced from Overture Maps Places | 16,545 |
 | Listed in both | 2,778 |
@@ -18,14 +18,14 @@ state, not a send history.
 | With a city | 17,709 (92%) |
 | With a website | 15,109 |
 | With a phone (OSM or site-enriched) | 1,938 |
-| With an email | 10,846 (9,178 independent) |
+| With an email | 10,846 (9,034 independent) |
 | Email found on the shop's own site | 550 |
 | Email supplied by Overture (unverified) | 9,820 |
 | Email from OSM tags | 476 |
 | With a social profile (OSM or site-enriched) | 958 |
 | Reachable by any channel | 16,381 |
 | No email, website, phone or social | 2,770 |
-| Eligible for outreach (indie + email, after suppression) | 9,148 |
+| Eligible for outreach (indie + email, after suppression) | 9,005 |
 
 ### The benchmark that reframes coverage
 
@@ -33,8 +33,9 @@ BLS QCEW counts **7,843 private book-retailer and news-dealer establishments** i
 (2025 Q2, NAICS 459210). The directory has 19,151 listings — **2.44× the benchmark**. QCEW
 excludes non-employers and public/university stores and includes news dealers, so it is not
 a census; it is a warning that another bulk harvest would mostly add duplicates, closures and
-book-adjacent retail, not coverage. The next data win is verifying the 9,820 dataset emails,
-contacting the 2,770 shops with no channel, and reviewing same-name groups. Run
+book-adjacent retail, not coverage. The next data win is verifying the 10,296 unverified
+dataset emails (9,820 Overture, 476 OSM), contacting the 2,770 shops with no channel, and
+reviewing same-name groups. Run
 `node scripts/coverage-gaps.mjs`; the generated `data/coverage-gaps-report.md` is the work
 queue, and `docs/data-sources.md` records which sources are worth adding.
 
@@ -49,22 +50,22 @@ one dataset match moves the rate; the large-state list below is the useful plann
 This is enough to begin shop and association conversations. It is not enough to call the
 directory a national census, and it is not yet enough to email at scale: only 550 emails were
 found on the shop's own site, while 9,820 came from Overture and 476 from OSM tags. Treat the
-9,148 eligible rows (9,178 total) as a verification queue, not a send list.
+9,005 eligible rows (9,034 total) as a verification queue, not a send list.
 
 **First three launch markets, chosen from the data:**
 
 | Market | Shops | Independent | Email | Site-found |
 | --- | ---: | ---: | ---: | ---: |
 | Seattle, WA | 119 | 101 | 81 | 28 |
-| New York City (five-borough aggregate) | 425 | 363 | 247 | 24 |
-| Chicago, IL | 187 | 160 | 110 | 14 |
+| New York City (five-borough aggregate) | 425 | 356 | 247 | 24 |
+| Chicago, IL | 187 | 150 | 110 | 14 |
 
 Seattle, New York City and Chicago each already have at least 10 site-found emails, so they can
 carry a first city guide without pretending the rest of the country is ready. The New York row
 aggregates Manhattan, Brooklyn, the Bronx, Queens and Staten Island. Portland, OR (122 shops,
 10 site-found) is the next alternate. City-level coverage is 17,709 of 19,151 shops (92%); the
 1,442 without a city are a state-level tail. The reviewable slice is
-`data/launch-market-shops.csv` (730 shops), regenerated with
+`data/launch-market-shops.csv` (731 shops), regenerated with
 `node scripts/export-launch-markets.mjs`.
 
 ## What readers need
@@ -195,8 +196,9 @@ What we give the shop:
 ## Data roadmap
 
 1. **Now:** the deep crawl, the Overture US extract and its city/postcode pass are complete.
-   Verify the 9,820 dataset-supplied emails (MX check, then a manual or site check). Treat
-   Overture-only rows as unverified until a second source or the shop confirms them.
+   Verify the 10,296 unverified dataset-supplied emails, 9,820 from Overture and 476 from OSM
+   tags (MX check, then a manual or site check). Treat Overture-only rows as unverified until
+   a second source or the shop confirms them.
 2. **Next:** run the coverage report before every data change; cross-source dedupe review;
    closure checks on Overture `operating_status` and OSM `check_date`; verify the dataset
    emails rather than adding rows.

@@ -12,8 +12,6 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 80,crawl-for-email,comics,Bob's Comics,Birmingham,AL,http://www.comicshoplocator.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-6cadddf2-b921-43c1-aca3-a55c42619d73
 80,crawl-for-email,,Choice Books Alabama District,Birmingham,AL,https://www.choicebooks.org,,,,,,overture,https://explore.overturemaps.org/,,,overture-2e5d3e26-e131-4c75-834e-b4bf75d4e9d7
 80,crawl-for-email,,Math On The Fly Llc,Birmingham,AL,https://www.mathonthefly.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-0c1270a7-db61-4846-ab5f-adcaf7781593
-80,crawl-for-email,campus,Pioneer Bookstore,Birmingham,AL,https://www.follett.com/bookstores-directions?store=Pioneer_Bookstore-_Shelby_Campus&storeid=70-1828,,,,,,overture,https://explore.overturemaps.org/,,,overture-112d3d5c-a5f6-4f7b-8d20-ed3992d84367
-80,crawl-for-email,,Pioneer Bookstore,Birmingham,AL,http://www.neebo.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-1d6908a6-13de-4451-8f8f-5b23bc7a5567
 80,crawl-for-email,,Triton Health Systems,Birmingham,AL,https://www.vivaprovider.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-3a9357ce-8083-4932-aa4b-86b83ea0e4c5
 80,crawl-for-email,,"Psalms Books, Inc.",Center Point,AL,https://www.psalmsbooks.org,,,,,,overture,https://explore.overturemaps.org/,,,overture-ad56e38f-a8bc-4c86-a27d-636f1d616cce
 80,crawl-for-email,comics,Camelot Books And Comics,Cullman,AL,https://camelotbooksandcomics.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-ba5c94ee-90f5-4052-9b18-1fab9b5d5ab5
@@ -22,8 +20,6 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 80,crawl-for-email,,Brown Books & More,Decatur,AL,https://thingsjapanese.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-dc8409d9-1314-4b8c-8a57-65072a483299
 80,crawl-for-email,,Gathering Place Christian Supply,Decatur,AL,https://www.gatheringplace.org,,,,,,overture,https://explore.overturemaps.org/,,,overture-37172da1-da63-4e0d-acb2-9a77c4667ca0
 80,crawl-for-email,comics,Knight Vigil Comics & Collectibles,Dothan,AL,http://www.knightvigilcomics.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-72af6270-c90e-4c3b-859d-89d8df2c55cd
-80,crawl-for-email,campus,Troy University - Dothan Bookstore,Dothan,AL,http://dothan.bncollege.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-0efd82ac-c85f-4557-b1eb-baa9d3eb0d9e
-80,crawl-for-email,campus,Troy University - Dothan Bookstore,Dothan,AL,http://dothan.bncollege.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-5967d00c-8525-440f-a1b1-497642370c8a
 80,crawl-for-email,,Grounds of Faith,Fayette,AL,http://groundsoffaith.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-44e585aa-b09f-4db3-9f9a-c549a4e94167
 80,crawl-for-email,,Mars Hill Book Store,Florence,AL,http://mhbook.com,,,+1-256-764-4088,,,osm,https://www.openstreetmap.org/way/446864209,,2026-12-02T20:36:45.092Z,osm-way-446864209
 80,crawl-for-email,,Dorothy June Booksellers,Foley,AL,https://libro.fm/dorothyjunebooksellers,,,,,,overture,https://explore.overturemaps.org/,,,overture-8311b147-4fbc-4fdd-bb56-1dd815907aff
@@ -38,7 +34,6 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 80,crawl-for-email,,Media Solutions,Madison,AL,http://www.mediasolutionsllc.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-c68a6931-51c6-423e-b1b3-e947b0229ccf
 80,crawl-for-email,comics,Raging Gazebo Comics & Games,Madison,AL,https://raginggazebo.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-061e15b4-6823-4037-b7a2-a034b6e38758
 80,crawl-for-email,,Rush Receipt Book Co,Mobile,AL,https://rushreceiptbook.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-bb77210e-4994-4230-9615-c9deb92f92d2
-80,crawl-for-email,campus,University of Montevallo Bookstore,Montevallo,AL,https://www.bkstr.com/freddiesbooksandmorestore/home,,,,,,overture,https://explore.overturemaps.org/,,,overture-e74a89da-226f-4316-acd4-af0cec631a95
 80,crawl-for-email,,OTS Shoppette,Montgomery,AL,https://network.americanexpress.com/globalnetwork/atm_locator/en,,,,,,overture,https://explore.overturemaps.org/,,,overture-9fa4b7fc-cea4-4911-9902-9303d51e6159
 80,crawl-for-email,,Quality Comix,Montgomery,AL,http://www.qualitycomix.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-12172c27-b5e7-464e-8c1c-50c977f69048
 80,crawl-for-email,,Quality Comix,Montgomery,AL,https://qualitycomix.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-ce21e516-ace6-4b95-b7f2-df015b1f5417
@@ -75,7 +70,6 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 80,crawl-for-email,campus,College Marketplace,Fayetteville,AR,http://sjcollinsent.com/property/whole-foods-college-marketplace,,,,,,overture,https://explore.overturemaps.org/,,,overture-93b914a2-b21f-428d-87eb-d0b690e77e12
 80,crawl-for-email,,Dear Tales,Fayetteville,AR,http://www.deartales.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-233dfbaf-a0e8-48e4-9550-f989b89c3cd1
 80,crawl-for-email,,Solid Rock Bookstore,Fort Smith,AR,http://solidrockbookstore.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-018c02ab-7330-42b0-8b31-3807c2b75833
-80,crawl-for-email,campus,UAFS Bookstore,Fort Smith,AR,http://uafs.bncollege.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-4e4fbdc7-5849-4cd8-9876-df310a679e81
 80,crawl-for-email,,A1 SF&F Books,Heber Springs,AR,http://a1sff.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-321251a8-4406-47b0-9da7-cfc4148d9922
 80,crawl-for-email,,Historical Fiction,Hot Springs National Park,AR,http://www.juneuskendallauthor.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-5ec7bf5b-9e92-4f40-8e5c-ff056aea9f0f
 80,crawl-for-email,comics,Bonesy Jonesy's Comics And Collectibles,Jonesboro,AR,http://www.jonesboroarkansascomicstore.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-de1f1c9e-fa4d-4daf-b727-72eab593299f
@@ -99,6 +93,12 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 80,crawl-for-email,,Cellar of Books,Coolidge,AZ,http://cellarofbooks.tumblr.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-6809a559-d885-43a4-88d7-73ce4d2d7dcb
 80,crawl-for-email,,Bookmans Flagstaff Entertainment Exchange,Flagstaff,AZ,http://www.bookmans.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-f6ad5f30-6443-437a-9ec2-4534d1ba262f
 80,crawl-for-email,campus,Liberal Arts,Flagstaff,AZ,http://www.nau.edu,,,,,,overture,https://explore.overturemaps.org/,,,overture-a36d1b00-72d1-49ac-ba97-ec699c11fb8d
+80,crawl-for-email,,6:8 Books,Gilbert,AZ,http://www.mission68.org,,,,,,overture,https://explore.overturemaps.org/,,,overture-07b6f48e-9edd-48e1-a0f4-c8c4a5d172a3
+80,crawl-for-email,,Strange Adventures,Gilbert,AZ,http://www.comicemporium.net,,,,,,overture,https://explore.overturemaps.org/,,,overture-6d639b91-9397-438b-b93b-0280276adaca
+80,crawl-for-email,campus,GCC Bookstore,Glendale,AZ,http://www.gccaz.edu,,,,,,overture,https://explore.overturemaps.org/,,,overture-4f19eb95-1bd6-48dc-9d00-cd52313aaa50
+80,crawl-for-email,comics,High Score Comics,Glendale,AZ,http://www.jessejamescomics.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-f305f44f-2079-4aed-a7dd-efec1c22d46d
+80,crawl-for-email,,Stork 4 Rent,Glendale,AZ,http://www.stork4rent.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-55d05557-a9f9-4d53-8738-cdaf5e02246b
+80,crawl-for-email,,Thrifty Joe's Books & Music,Glendale,AZ,https://thriftyjoesbooksandmusic.com,,,,,,overture,https://explore.overturemaps.org/,,,overture-a82f30ca-9bbd-4ea1-8760-2355b30da12e
 100,crawl-for-email,missing-city,ReUsed Bookstore,,AK,https://www.valleyrecycling.org/reused-bookstore,,,,https://www.instagram.com/recyclematsu,https://www.facebook.com/Valley-Community-for-Recycling-Solutions-154975374546856,osm,https://www.openstreetmap.org/node/12062522532,,2026-12-02T23:42:16.004Z,osm-node-12062522532
 100,crawl-for-email,missing-city,Saint Paul's Corner Bookstore and Gifts,,AK,https://www.holyfamilycathedral.org/st.-paul-s-corner.html,,,+1 907-646-3070,,,osm,https://www.openstreetmap.org/node/10994950288,,2026-12-02T23:41:59.376Z,osm-node-10994950288
 100,crawl-for-email,comics|missing-city,The Deep Comic Books,,AL,https://www.deepcomics.com,,,+1-256-532-1292,https://www.instagram.com/thedeepcomics,https://www.facebook.com/deepcomics,osm,https://www.openstreetmap.org/way/390887533,,2026-12-02T23:42:31.704Z,osm-way-390887533
@@ -106,9 +106,7 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 100,crawl-for-email,missing-city,The Tattered Page,,AR,https://thetatteredpage.store,,,+1-870-234-1119,,,osm,https://www.openstreetmap.org/node/13606335802,,2026-12-02T23:42:47.678Z,osm-node-13606335802
 100,crawl-for-email,comics|missing-city,Big Brother Comics,,CA,http://www.bigbrothercomics.net,,,+1 916-441-6461,,,osm,https://www.openstreetmap.org/node/3383959626,,2026-12-02T23:43:21.721Z,osm-node-3383959626
 100,crawl-for-email,missing-city,Blaqk Door,,CA,https://www.facebook.com/BlaqkDoor,,,,,,osm,https://www.openstreetmap.org/node/3787795424,,2026-12-02T21:32:47.535Z,osm-node-3787795424
-100,crawl-for-email,friends-of-library|missing-city,Bonita-Sunnyside Friends of the Library;Bonita Sunnyside Friends of the Library,,CA,https://bonitasunnysidefol.org,,,,https://www.instagram.com/bonita_sunnyside,https://www.facebook.com/BonitaSunnysideFriendsoftheLibrary,osm,https://www.openstreetmap.org/node/4940828832,,2026-12-02T23:43:50.992Z,osm-node-4940828832
 100,crawl-for-email,missing-city,Bound Together Anarchist Collective Bookstore,,CA,https://boundtogether.org,,,+1-415-431-8355,https://www.instagram.com/boundtogetherbookssf,https://www.facebook.com/BoundTogetherBooks/,osm,https://www.openstreetmap.org/node/4346343442,2026-05-22,2026-12-02T23:44:19.951Z,osm-node-4346343442
-100,crawl-for-email,campus|missing-city,Chico State Wildcat Store,,CA,https://www.bkstr.com/chicostatewildcatstore,,,+1-530-898-5223,,,osm,https://www.openstreetmap.org/node/12156758647,,2026-12-02T23:44:07.284Z,osm-node-12156758647
 100,crawl-for-email,missing-city,Dark Carnival,,CA,http://darkcarnival.com,,,+1-510-654-7323,,,osm,https://www.openstreetmap.org/node/8048879236,,2026-12-02T23:44:26.520Z,osm-node-8048879236
 100,crawl-for-email,missing-city,East Bay Booksellers,,CA,https://www.ebbooksellers.com,,,,,,osm,https://www.openstreetmap.org/node/10728585372,2026-06-02,2026-12-02T23:44:25.424Z,osm-node-10728585372
 100,crawl-for-email,missing-city,"Hennessey & Ingalls, Art and Architecture Bookstore",,CA,https://www.hennesseyingalls.com,,,+1 213-437-2130,,,osm,https://www.openstreetmap.org/node/11685803703,2024-03-02,2026-12-02T20:37:56.595Z,osm-node-11685803703
@@ -124,6 +122,8 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 100,crawl-for-email,missing-city,The Avid Reader,,CA,https://www.avidreaderbooks.com,,,+1-530-758-4040,,,osm,https://www.openstreetmap.org/node/2664205410,,2026-12-02T23:45:24.678Z,osm-node-2664205410
 100,crawl-for-email,comics|missing-city,The Comic Bug / Game Hub,,CA,https://www.thecomicbug.com,,,+1-310-372-6704,,,osm,https://www.openstreetmap.org/node/3137961991,,2026-12-02T20:38:09.133Z,osm-node-3137961991
 100,crawl-for-email,missing-city,The Escapist,,CA,http://www.escapistcomics.com,,,,,,osm,https://www.openstreetmap.org/node/4121725806,,2026-12-02T23:48:51.442Z,osm-node-4121725806
+100,crawl-for-email,missing-city,Trinity Catholic Books & Gifts,,CA,https://trinitycatholicstore.com,,,+1-530-888-7345,,,osm,https://www.openstreetmap.org/way/144619826,,2026-12-02T23:45:46.351Z,osm-way-144619826
+100,crawl-for-email,missing-city,Whatever,,CA,https://www.whateverstoreonline.com,,,+1-415-861-9428,,,osm,https://www.openstreetmap.org/node/2321299128,,2026-12-02T23:45:48.161Z,osm-node-2321299128
 70,verify-dataset-email,,Alaska Geographic Association,Anchorage,AK,http://www.alaskageographic.org,swarnock@alaskageographic.org,overture,,,,overture,https://explore.overturemaps.org/,,,overture-5513d920-236a-4d87-8033-6630bce6744b
 70,verify-dataset-email,,Beauty and The Book - Romance Bookstore,Anchorage,AK,,beautyandthebookak@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-e91993df-0564-46c8-9074-4c844ec3d25d
 70,verify-dataset-email,,Book Shelf,Anchorage,AK,http://bookshelfwinona.com,bookshlf@mtaonline.net,overture,,,,overture,https://explore.overturemaps.org/,,,overture-e0f7647c-6d60-4f5a-8028-b3ef63ce5198
@@ -146,14 +146,12 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 70,verify-dataset-email,,"Miles Cobbett Books, Kids Books Fairbanks Alaska",Fairbanks,AK,http://www.milescobbett.com,alaskamiles@yahoo.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-3b92ec6d-e64d-42e8-8211-6752911a61cd
 70,verify-dataset-email,,Solstice Books Fairbanks,Fairbanks,AK,,yourfriend@solsticebookshop.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-0aef4ab1-91fc-478e-8cb0-c1cc3f890e8b
 70,verify-dataset-email,comics,The Comic Shop,Fairbanks,AK,http://www.akcomicshop.com,orders@akcomicshop.com,overture,+19074525780,,,osm+overture,https://www.openstreetmap.org/node/12677974601,,,overture-bb665534-b2f0-4996-a5b6-9e217f05991b
-70,verify-dataset-email,campus,UAF Bookstore,Fairbanks,AK,https://www.bkstr.com/alaskafairbanksstore/home,uaf@bkstr.com,osm,+1-907-474-7348,,,osm+overture,https://www.openstreetmap.org/node/3937891112,,,osm-node-3937891112
 70,verify-dataset-email,,Wildfire Bookshop,Fairbanks,AK,https://square.link/u/VlhNxrRH,wildfirebookshop@outlook.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-dcbf8cc5-fc75-4c9d-9940-4980010c8407
 70,verify-dataset-email,,The Bookstore,Haines,AK,http://www.hainesbookstore.com,hainesbookstore@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-7a5e220c-6ed3-4510-9cb1-982a805f8665
 70,verify-dataset-email,,Homer Bookstore,Homer,AK,http://www.homerbookstore.com,homerbookstore@ak.net,overture,,,,osm+overture,https://www.openstreetmap.org/node/1724835691,,,overture-b458d8ad-fce1-4d17-9168-1cb83df8efaf
 70,verify-dataset-email,,observance of hermits,Homer,AK,http://www.abebooks.com/book-search/vi/58919196/http,observanceofhermits@gmail.com,overture,,,,osm+overture,https://www.openstreetmap.org/way/425416881,,,overture-30796489-4009-46a0-82a8-5b2adbdcf873
 70,verify-dataset-email,,Old Inlet Bookshop,Homer,AK,http://www.oldinletbookshop.com,books@ak.net,overture,,,,osm+overture,https://www.openstreetmap.org/node/2312081055,,,overture-5b7a4edf-eea0-4fbb-8b4a-40193f81abf0
 70,verify-dataset-email,,Encouraging Word Christian Books and Gifts,Juneau,AK,http://www.encouragingwordalaska.com,encouragingwordalaska@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-d7608cf6-bfb9-4121-afe7-6f08f4b314fa
-70,verify-dataset-email,friends-of-library,Friends of the Library Amazing Bookstore,Juneau,AK,https://www.facebook.com/groups/FriendsoftheLibraryAmazingBookstore,foljuneau@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-4dcd3998-7423-4bc6-85b0-faa2f689eede
 70,verify-dataset-email,,Hearthside Books & Toys,Juneau,AK,http://www.hearthsidebooks.com,hearthside@hearthsidebooks.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-fa406fe5-0121-4d89-ab70-2d62af8b96e4
 70,verify-dataset-email,,Hearthside Books and Toys,Juneau,AK,https://www.hearthsidebooks.com,tech@hearthsidebooks.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-25a78e67-9cd8-4838-8d85-cdf1cc5db9ba
 70,verify-dataset-email,,Rainy Retreat Books,Juneau,AK,,rainyretreat@gmail.com,overture,,,,osm+overture,https://www.openstreetmap.org/node/5759484096,,,osm-node-5759484096
@@ -170,7 +168,6 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 70,verify-dataset-email,,Black Birch Books,Wasilla,AK,https://libro.fm/referral?rf_code=lfm469328,blackbirchbooks@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-2f3e7257-d687-40ab-9c8d-09e0c2392b90
 70,verify-dataset-email,,Maggie's Books n' Things,Abbeville,AL,,mtodd0123@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-fa41c4ce-ddbb-4909-bc5b-00ca7f051432
 70,verify-dataset-email,,Sanctuary Christian Books and Gifts,Alabaster,AL,http://www.sanctuarychristianbooksandgifts.com,dholcombe3544@bellsouth.net,overture,,,,overture,https://explore.overturemaps.org/,,,overture-50bcdd79-5753-4b24-bbb1-db3d70dd569e
-70,verify-dataset-email,campus,Gadsden State Community College Official Bookstore,Anniston,AL,http://barnesandnoble.com,sm163@bncollege.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-e82df242-4f35-4bb7-97d9-ec5e9abc065c
 70,verify-dataset-email,,The Yellow Book Road,Anniston,AL,,carol27270@aol.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-94466dad-5e2f-4927-b318-a6ce855a9682
 70,verify-dataset-email,,The Yellow Book Road,Anniston,AL,,carol27270@aol.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-ccb4a7ee-8973-40f3-ae98-8ae7cad55baf
 70,verify-dataset-email,comics,Green Brother's Comics,Arab,AL,https://greenbrotherscomics.tcgplayerpro.com/?fbclid=IwY2xjawJc6axleHRuA2FlbQIxMQABHlRiXmoNkT8VMsPSgQwQYBE8DIzFUn3D1nanns5BOsl-ecyrsw5mNoC58wfo_aem_zx8nI9UAgD0cRvxU8kBUVQ,greenbrotherscomics@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-698d7dca-50c4-4777-ba13-46c4b41a0a61
@@ -195,7 +192,6 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 70,verify-dataset-email,,Thank You Books,Birmingham,AL,http://thankyoubookshop.com,hello@thankyoubookshop.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-9d7f7ccd-a0a2-4d73-9141-f28f36b30c17
 70,verify-dataset-email,,The Cathedral Shoppe,Birmingham,AL,http://stpaulsbhm.org/shoppe,thecathedralshoppe@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-e695ccab-0796-48b7-a085-1b36871b341f
 70,verify-dataset-email,,The Home Front at Hunter Street,Birmingham,AL,http://hunterstreet.org/living-life-at-hunter-street/grow/campus-resources,homefront@hsbc.org,overture,,,,overture,https://explore.overturemaps.org/,,,overture-4a93928e-fec7-454a-9404-9458830f2834
-70,verify-dataset-email,campus,The UAB Bookstore,Birmingham,AL,http://uab.bncollege.com,sm536@bncollege.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-9b23e9a7-272e-48d6-92d1-8cc7c0c32f86
 70,verify-dataset-email,,Woni's Bookshelf,Birmingham,AL,https://www.ebay.com/str/wonisbookshelf,woni@wonisbookshelf.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-db0cbcb5-c40b-4936-b2cf-a4d09e2be1f7
 70,verify-dataset-email,,Lambert's Bibles and Gifts,Boaz,AL,http://www.lambertsbiblesandgifts.com,hannah@lambertsbiblesandgifts.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-38fe0905-bb16-4251-a5ab-7df0fe14a653
 70,verify-dataset-email,,Arboreadum Bookshop and Garden,Cullman,AL,https://www.arboreadum.com,info@arboreadum.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-9253ab03-5dca-4104-84d2-6e4afe3e3920
@@ -222,8 +218,12 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 70,verify-dataset-email,,Hid in my Heart,Fort Payne,AL,http://www.hidinmyheart.com,admin@hidinmyheart.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-abb2b52a-350e-44c2-9444-465ede2b1e0c
 70,verify-dataset-email,comics,Dragon Quills Comic Books,Gadsden,AL,http://www.comicbooksgadsden.com,farfirecomics@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-a9cfc478-de10-4560-8437-16c441dc5441
 70,verify-dataset-email,,The Haven,Geneva,AL,,havenboutiqueevents@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-74cc2814-59f3-455b-9f26-cd1e981dfcfa
-70,verify-dataset-email,campus,Wallace State Bookstore,Hanceville,AL,https://wallacestate.bncollege.com,sm8277@bncollege.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-ed52d6c9-441c-46f5-821a-c89b384dae85
 70,verify-dataset-email,,Copeland Publications,Harvest,AL,http://www.copelandpublications.com,copelandpublications@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-4048224d-2845-4649-80de-0544ebb68800
+70,verify-dataset-email,,Southern Belle Books & Co.,Headland,AL,http://southernbellebooksco.com,southernbellebooks10@gmail.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-2bac880e-9656-49ec-a43d-08eb85ded270
+70,verify-dataset-email,,Alabama Booksmith,Homewood,AL,http://www.alabamabooksmith.com,signedbooks@alabamabooksmith.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-69883c35-5bed-439c-961c-8fc782865bf5
+70,verify-dataset-email,,Little Professor Bookshop,Homewood,AL,http://littleprofessorhomewood.com,hi@littleprofessorhomewood.com,overture,,,,overture,https://explore.overturemaps.org/,,,overture-be857273-5000-47fe-9741-f227a5f21923
+70,verify-dataset-email,,Booklegger Used Books,Huntsville,AL,http://www.booklegger.net,jayne.busack@booklegger.net,overture,,,,overture,https://explore.overturemaps.org/,,,overture-f3773337-c95d-444f-b30e-7c1c8068c299
+70,verify-dataset-email,,Burnwater Books,Huntsville,AL,http://www.rjwoodbooks.com,rjwood@hiwaay.net,overture,,,,overture,https://explore.overturemaps.org/,,,overture-b7b661b9-9659-4156-a78f-f4eb30bfac52
 90,verify-dataset-email,campus|missing-city,Wallace State Bookstore,,AL,https://wallacestate.edu/library/index.html,library@wallacestate.edu,osm,+1-256-352-8260,,http://www.facebook.com/WallaceStateLibrary,osm,https://www.openstreetmap.org/way/897297877,,,osm-way-897297877
 90,verify-dataset-email,missing-city,DBZ Books 'N' Records,,CA,https://dbzbooks.com,info@dbzbooks.com,osm,+1-951-393-0106,,,osm,https://www.openstreetmap.org/node/14152362901,2026-09-04,,osm-node-14152362901
 90,verify-dataset-email,missing-city,Next Chapter,,CA,https://www.nextchapterbooks.com,info@nextchapterbooks.com,osm,+18187045864,,,osm,https://www.openstreetmap.org/node/3840429387,2026-10-25,,osm-node-3840429387
@@ -291,7 +291,6 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 40,social-or-phone-only,,The Book Nook,Bethel,ME,,,,+1-207-824-0577,,https://www.facebook.com/thebooknookbethel/,osm+overture,https://www.openstreetmap.org/node/13391836818,2025-12-21,,osm-node-13391836818
 40,social-or-phone-only,,Barns & Noble,Brunswick,ME,,,,+1-207-406-3227,,,osm,https://www.openstreetmap.org/node/13023024464,,,osm-node-13023024464
 40,social-or-phone-only,,Sleepy Hollow Books and Antiques,Rumford,ME,,,,+1-207-369-5500,,,osm,https://www.openstreetmap.org/way/403741066,,,osm-way-403741066
-40,social-or-phone-only,friends-of-library,Friends Of the Library SHop,Skowhegan,ME,,,,+1-207-614-1011,,,osm,https://www.openstreetmap.org/node/13273239654,,,osm-node-13273239654
 40,social-or-phone-only,,Cottage Bookshop,Glen Arbor,MI,,,,+1-231-334-4223,,,osm,https://www.openstreetmap.org/way/444473352,,,osm-way-444473352
 40,social-or-phone-only,,Balcony Row Books,Holly,MI,,,,+12483698212,,,osm+overture,https://www.openstreetmap.org/node/12923558641,,,osm-node-12923558641
 40,social-or-phone-only,,Books and Beans,Owosso,MI,,,,,,https://www.facebook.com/OwossoBooksandBeans/,osm,https://www.openstreetmap.org/way/933062362,,,osm-way-933062362
@@ -349,6 +348,7 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 40,social-or-phone-only,,No 7 Books,Port Gamble,WA,,,,+1-360-881-0489,,,osm,https://www.openstreetmap.org/way/348724068,,,osm-way-348724068
 40,social-or-phone-only,,Giant Nerd Books,Spokane,WA,,,,+1-509-868-0420,,,osm,https://www.openstreetmap.org/node/7235722032,,,osm-node-7235722032
 40,social-or-phone-only,,Book Nook,Eau Claire,WI,,,,,https://www.instagram.com/booknookec,https://www.facebook.com/booknookec,osm,https://www.openstreetmap.org/node/13372454332,2025-12-12,,osm-node-13372454332
+40,social-or-phone-only,,The Old Bookshop,Rice Lake,WI,,,,+1-715-234-4788,,,osm,https://www.openstreetmap.org/node/10665113785,,,osm-node-10665113785
 60,social-or-phone-only,missing-city,The Solid Rock,,AR,,,,+14794524844,,,osm,https://www.openstreetmap.org/node/11708897502,2026-04-14,,osm-node-11708897502
 60,social-or-phone-only,missing-city,Black Swan Books,,CA,,,,+1 510-428-2881,,,osm,https://www.openstreetmap.org/node/6056247750,2025-01-11,,osm-node-6056247750
 60,social-or-phone-only,missing-city,Borderlands Books,,CA,,,,+1-415-824-8203,,,osm,https://www.openstreetmap.org/node/2292493555,2026-11-23,,osm-node-2292493555
@@ -476,7 +476,6 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 110,no-contact-channel,,Hart’s Haven Used Bookstore,Fresno,CA,,,,,,,overture,https://explore.overturemaps.org/,,,overture-0bf7ec3c-a42a-4e0b-b2aa-3c86748e24a5
 130,no-contact-channel,missing-city,Alaska Geographic Museum Store,,AK,,,,,,,osm,https://www.openstreetmap.org/node/4328262354,,,osm-node-4328262354
 130,no-contact-channel,missing-city,Forget-Me-Not Books,,AK,,,,,,,osm,https://www.openstreetmap.org/node/12697765001,,,osm-node-12697765001
-130,no-contact-channel,friends-of-library|missing-city,Friends of the Library Used Books,,AK,,,,,,,osm,https://www.openstreetmap.org/node/3462103460,,,osm-node-3462103460
 130,no-contact-channel,missing-city,Good News Bible and Bookstore,,AK,,,,,,,osm,https://www.openstreetmap.org/way/210335059,,,osm-way-210335059
 130,no-contact-channel,missing-city,Hearthside Books,,AK,,,,,,,osm,https://www.openstreetmap.org/node/5759484103,,,osm-node-5759484103
 130,no-contact-channel,missing-city,Information & Book Store,,AK,,,,,,,osm,https://www.openstreetmap.org/way/435721099,,,osm-way-435721099
@@ -499,3 +498,4 @@ urgency,reason,review_flags,name,city,state,website,email,email_source,phone,ins
 130,no-contact-channel,missing-city,Tesori Off the Rack,,AR,,,,,,,osm,https://www.openstreetmap.org/node/10067106029,2026-11-27,,osm-node-10067106029
 130,no-contact-channel,missing-city,Bandana Books,,AZ,,,,,,,osm,https://www.openstreetmap.org/way/656000459,,,osm-way-656000459
 130,no-contact-channel,missing-city,Book Gallery,,AZ,,,,,,,osm,https://www.openstreetmap.org/node/10795670970,2023-04-08,,osm-node-10795670970
+130,no-contact-channel,missing-city,Book Shoppe Too,,AZ,,,,,,,osm,https://www.openstreetmap.org/node/8562276534,,,osm-node-8562276534
