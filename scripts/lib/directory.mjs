@@ -626,12 +626,102 @@ export function pickBestEmail(emails, siteHost = "") {
   return [...emails].sort((a, b) => score(b) - score(a) || a.localeCompare(b))[0] || null;
 }
 
-/** Instagram/Facebook/Twitter profile links, cleaned of share and tracking URLs. */
+// Path segments that identify content, not a shop profile.
+const SOCIAL_CONTENT_SEGMENTS = {
+  "instagram.com": new Set([
+    "accounts",
+    "p",
+    "reel",
+    "reels",
+    "stories",
+    "tv",
+    "explore",
+    "sharer",
+    "share",
+    "dialog",
+    "login",
+  ]),
+  "facebook.com": new Set([
+    "sharer",
+    "share",
+    "dialog",
+    "login",
+    "photo",
+    "photos",
+    "watch",
+    "permalink.php",
+    "story.php",
+    "story",
+    "stories",
+    "reel",
+    "reels",
+    "video",
+    "videos",
+    "video.php",
+    "posts",
+    "groups",
+    "events",
+  ]),
+};
+
+/**
+ * Canonicalise an Instagram/Facebook profile URL or bare @handle. Return null
+ * for another host, a share/login page, a post/reel/story/video, or a URL with
+ * no profile path. Kept in one place so the importer and the HTML extractor do
+ * not drift.
+ */
+export function canonicalSocialUrl(value, host) {
+  const text = String(value ?? "").trim().slice(0, 200);
+  if (!text) return null;
+  const expected = String(host || "")
+    .replace(/^www\./i, "")
+    .toLowerCase();
+  if (expected !== "instagram.com" && expected !== "facebook.com") return null;
+
+  const normalized = normalizeUrl(text);
+  if (!normalized) {
+    if (/\s/.test(text) || text.includes(".")) return null;
+    const handle = text.replace(/^@+/, "").replace(/[^A-Za-z0-9_.]/g, "");
+    if (handle.length < 2) return null;
+    return `https://www.${expected}/${handle}`;
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(normalized);
+  } catch {
+    return null;
+  }
+  const actual = parsed.hostname.replace(/^www\./i, "").toLowerCase();
+  if (actual !== expected && !actual.endsWith(`.${expected}`)) return null;
+  const pathname = parsed.pathname.replace(/\/+$/, "");
+  const segments = pathname.split("/").filter(Boolean);
+  const blocked = segments.some((segment) =>
+    SOCIAL_CONTENT_SEGMENTS[expected].has(segment.toLowerCase()),
+  );
+  if (blocked) return null;
+
+  if (expected === "facebook.com") {
+    if (segments.length === 1 && segments[0].toLowerCase() === "profile.php") {
+      const id = parsed.searchParams.get("id");
+      return id ? `https://www.facebook.com/profile.php?id=${encodeURIComponent(id)}` : null;
+    }
+    if (!segments.length) return null;
+    if (segments[0].toLowerCase() === "pages" && segments.length < 2) return null;
+    return `https://www.facebook.com${pathname}`;
+  }
+
+  // Instagram profile URLs have exactly one path segment; nested paths are
+  // posts, reels, stories or other content and were rejected above.
+  return segments.length === 1 ? `https://www.instagram.com/${segments[0]}` : null;
+}
+
+/** Instagram/Facebook profile links, cleaned of share and tracking URLs. */
 export function extractSocials(html, { limit = 10 } = {}) {
   if (!html) return { instagram: [], facebook: [] };
   const links = new Set();
   for (const match of String(html).matchAll(/href\s*=\s*["']([^"']+)["']/gi)) links.add(match[1]);
-  for (const match of String(html).matchAll(/https?:\/\/(?:www\.)?(?:instagram|facebook)\.com\/[A-Za-z0-9_.\-/]+/gi)) {
+  for (const match of String(html).matchAll(/https?:\/\/(?:www\.)?(?:instagram|facebook)\.com\/[A-Za-z0-9_.\-\/?=&%#]+/gi)) {
     links.add(match[0]);
   }
   const instagram = [];
@@ -644,14 +734,13 @@ export function extractSocials(html, { limit = 10 } = {}) {
       continue;
     }
     const host = url.hostname.replace(/^www\./, "").toLowerCase();
-    if (host === "instagram.com") {
-      const handle = url.pathname.split("/").filter(Boolean)[0];
-      if (!handle || /^(p|reel|explore|accounts|share|stories)$/i.test(handle)) continue;
-      instagram.push(`https://www.instagram.com/${handle}`);
-    } else if (host === "facebook.com" || host === "m.facebook.com") {
-      const handle = url.pathname.split("/").filter(Boolean)[0];
-      if (!handle || /^(sharer|share|dialog|login|events|groups|watch|photo|story)$/i.test(handle)) continue;
-      facebook.push(`https://www.facebook.com/${handle}`);
+    let normalized = null;
+    if (host === "instagram.com" || host.endsWith(".instagram.com")) {
+      normalized = canonicalSocialUrl(url.href, "instagram.com");
+      if (normalized) instagram.push(normalized);
+    } else if (host === "facebook.com" || host.endsWith(".facebook.com")) {
+      normalized = canonicalSocialUrl(url.href, "facebook.com");
+      if (normalized) facebook.push(normalized);
     }
     if (instagram.length + facebook.length >= limit * 2) break;
   }

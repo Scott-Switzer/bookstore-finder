@@ -199,11 +199,35 @@ test("accepts a bare social handle and rejects a non-profile value", () => {
   assert.equal(normalizeSocial("@strandbookstore", "instagram.com"), "https://www.instagram.com/strandbookstore");
   assert.equal(
     normalizeSocial("https://facebook.com/strandbookstore?ref=page", "facebook.com"),
-    "https://facebook.com/strandbookstore",
+    "https://www.facebook.com/strandbookstore",
   );
   assert.equal(
     normalizeSocial("https://www.instagram.com/strand?igsh=abc", "instagram.com"),
     "https://www.instagram.com/strand",
+  );
+  assert.equal(
+    normalizeSocial("https://www.facebook.com/pages/Cedar-Books/123", "facebook.com"),
+    "https://www.facebook.com/pages/Cedar-Books/123",
+  );
+  assert.equal(
+    normalizeSocial("https://www.facebook.com/profile.php?id=100064123456789", "facebook.com"),
+    "https://www.facebook.com/profile.php?id=100064123456789",
+  );
+  assert.equal(
+    normalizeSocial("https://www.facebook.com/cedarbooks/posts/123", "facebook.com"),
+    null,
+  );
+  assert.equal(
+    normalizeSocial("https://www.facebook.com/cedarbooks/videos/123", "facebook.com"),
+    null,
+  );
+  assert.equal(
+    normalizeSocial("https://www.instagram.com/cedarbooks/reel/ABC", "instagram.com"),
+    null,
+  );
+  assert.equal(
+    normalizeSocial("https://www.instagram.com/cedarbooks/stories/abc/1", "instagram.com"),
+    null,
   );
   assert.equal(normalizeSocial("https://example.com/strand", "instagram.com"), null);
   assert.equal(normalizeSocial("https://instagram.com.evil.test/strand", "instagram.com"), null);

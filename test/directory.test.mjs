@@ -172,10 +172,18 @@ test("extracts social profiles without share links", () => {
     <a href="https://www.instagram.com/cedarbooks/?igsh=abc">IG</a>
     <a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fcedar.example">Share</a>
     <a href="https://www.facebook.com/cedarbooks">FB</a>
+    <a href="https://www.facebook.com/pages/Cedar-Books/123">Pages</a>
+    <a href="https://www.facebook.com/profile.php?id=100064123456789">Profile</a>
+    <a href="https://www.facebook.com/cedarbooks/posts/123">Post</a>
+    <a href="https://www.instagram.com/cedarbooks/reel/ABC">Reel</a>
   `;
   assert.deepEqual(extractSocials(html), {
     instagram: ["https://www.instagram.com/cedarbooks"],
-    facebook: ["https://www.facebook.com/cedarbooks"],
+    facebook: [
+      "https://www.facebook.com/cedarbooks",
+      "https://www.facebook.com/pages/Cedar-Books/123",
+      "https://www.facebook.com/profile.php?id=100064123456789",
+    ],
   });
 });
 
